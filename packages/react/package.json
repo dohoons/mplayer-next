@@ -35,7 +35,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/dohoons/mplayer-next.git",
+    "url": "git+https://github.com/dohoons/mplayer-next.git",
     "directory": "packages/react"
   },
   "homepage": "https://github.com/dohoons/mplayer-next#readme",
