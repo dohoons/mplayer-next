@@ -17,9 +17,9 @@ Modern, **zero-dependency**, skinnable HTML5 `<video>` & `<audio>` player writte
 ## Install
 
 ```bash
-pnpm add @dohoons/mplayer
-# or
 npm install @dohoons/mplayer
+# or
+pnpm add @dohoons/mplayer
 ```
 
 ## Quick Start

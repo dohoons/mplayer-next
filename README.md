@@ -37,19 +37,21 @@ Modern, **zero-dependency**, skinnable HTML5 `<video>` & `<audio>` player writte
 
 ```bash
 # Core only (Vanilla JS / TypeScript / any framework)
-pnpm add @dohoons/mplayer
+npm install @dohoons/mplayer
 
 # With React wrapper
-pnpm add @dohoons/mplayer @dohoons/mplayer-react
+npm install @dohoons/mplayer @dohoons/mplayer-react
 ```
 
 <details>
-<summary>npm / yarn</summary>
+<summary>pnpm / yarn / bun</summary>
 
 ```bash
-npm install @dohoons/mplayer @dohoons/mplayer-react
+pnpm add @dohoons/mplayer @dohoons/mplayer-react
 # or
 yarn add @dohoons/mplayer @dohoons/mplayer-react
+# or
+bun add @dohoons/mplayer @dohoons/mplayer-react
 ```
 
 </details>

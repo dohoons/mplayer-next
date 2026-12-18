@@ -64,7 +64,14 @@ const ACCENTS = [
   { name: 'Chalk', hex: '#f4f5f7', glow: 'rgba(244, 245, 247, 0.32)' },
 ];
 
-const INSTALL_CMD = 'pnpm add @dohoons/mplayer @dohoons/mplayer-react';
+const INSTALL_COMMANDS = {
+  npm: 'npm install @dohoons/mplayer @dohoons/mplayer-react',
+  pnpm: 'pnpm add @dohoons/mplayer @dohoons/mplayer-react',
+  yarn: 'yarn add @dohoons/mplayer @dohoons/mplayer-react',
+  bun: 'bun add @dohoons/mplayer @dohoons/mplayer-react',
+} as const;
+
+type PackageManager = keyof typeof INSTALL_COMMANDS;
 
 interface LogEntry {
   id: number;
@@ -89,6 +96,7 @@ export function App() {
   const [shuffle, setShuffle] = useState(false);
   const [sizeTier, setSizeTier] = useState<SizeTier>('lg');
   const [logs, setLogs] = useState<LogEntry[]>([]);
+  const [pkgManager, setPkgManager] = useState<PackageManager>('npm');
   const [copiedInstall, setCopiedInstall] = useState(false);
 
   const pushLog = useCallback((event: string, detail: string) => {
@@ -134,9 +142,11 @@ export function App() {
     pushLog('repeatmodechange', next);
   };
 
+  const installCmd = INSTALL_COMMANDS[pkgManager];
+
   const copyInstall = async () => {
     try {
-      await navigator.clipboard.writeText(INSTALL_CMD);
+      await navigator.clipboard.writeText(installCmd);
       setCopiedInstall(true);
       setTimeout(() => setCopiedInstall(false), 1600);
     } catch {
@@ -209,13 +219,33 @@ export function App() {
               <a href="#quickstart" className="pg-btn-ghost">
                 Quick Start Guide
               </a>
+            </div>
+
+            <div className="pg-install-box" aria-label="Package installation command">
+              <div className="pg-pm-tabs" role="tablist" aria-label="Package manager">
+                {(['npm', 'pnpm', 'yarn', 'bun'] as const).map((pm) => (
+                  <button
+                    key={pm}
+                    type="button"
+                    role="tab"
+                    aria-selected={pkgManager === pm}
+                    className={`pg-pm-tab ${pkgManager === pm ? 'is-active' : ''}`}
+                    onClick={() => {
+                      setPkgManager(pm);
+                      setCopiedInstall(false);
+                    }}
+                  >
+                    {pm}
+                  </button>
+                ))}
+              </div>
               <button
                 type="button"
                 className="pg-install-btn"
                 onClick={() => void copyInstall()}
                 title="Click to copy install command"
               >
-                <code>{INSTALL_CMD}</code>
+                <code>{installCmd}</code>
                 <span className="pg-install-tag">{copiedInstall ? 'Copied ✓' : 'Copy'}</span>
               </button>
             </div>

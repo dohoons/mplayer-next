@@ -276,31 +276,77 @@ body {
   background: rgba(255, 255, 255, 0.07);
 }
 
+.pg-install-box {
+  margin-top: 16px;
+  display: inline-flex;
+  flex-direction: column;
+  max-width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--pg-border);
+  background: var(--pg-panel);
+  overflow: hidden;
+}
+
+.pg-pm-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  background: rgba(255, 255, 255, 0.025);
+  border-bottom: 1px solid var(--pg-border);
+}
+
+.pg-pm-tab {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--pg-muted);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.pg-pm-tab:hover {
+  color: #fff;
+}
+
+.pg-pm-tab.is-active {
+  background: rgba(245, 158, 11, 0.16);
+  color: var(--pg-amber);
+  font-weight: 600;
+}
+
 .pg-install-btn {
   appearance: none;
   display: inline-flex;
   align-items: center;
-  gap: 12px;
-  height: 42px;
-  padding: 0 12px 0 16px;
-  border-radius: 10px;
-  border: 1px solid var(--pg-border);
-  background: var(--pg-panel);
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  padding: 8px 12px 8px 16px;
+  border: 0;
+  background: transparent;
   color: #e5e7eb;
   cursor: pointer;
-  transition: border-color 0.15s ease;
+  text-align: left;
+  transition: background 0.15s ease;
 }
 
 .pg-install-btn:hover {
-  border-color: var(--pg-border-strong);
+  background: rgba(255, 255, 255, 0.03);
 }
 
 .pg-install-btn code {
   font-family: 'JetBrains Mono', monospace;
   font-size: 12.5px;
+  overflow-x: auto;
 }
 
 .pg-install-tag {
+  flex-shrink: 0;
   font-family: 'JetBrains Mono', monospace;
   font-size: 11px;
   padding: 4px 8px;

@@ -13,9 +13,9 @@ Official React 18/19 wrapper (`<MPlayer />` component and `useMPlayer` hook) for
 ## Install
 
 ```bash
-pnpm add @dohoons/mplayer @dohoons/mplayer-react
-# or
 npm install @dohoons/mplayer @dohoons/mplayer-react
+# or
+pnpm add @dohoons/mplayer @dohoons/mplayer-react
 ```
 
 ## `<MPlayer />` Component
