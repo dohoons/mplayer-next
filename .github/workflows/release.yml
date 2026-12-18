@@ -46,12 +46,24 @@ jobs:
           pnpm test
 
       - name: Publish @dohoons/mplayer
-        run: pnpm --filter @dohoons/mplayer publish --access public --no-git-checks --provenance
+        run: |
+          VER=$(node -p "require('./packages/core/package.json').version")
+          if npm view "@dohoons/mplayer@${VER}" version >/dev/null 2>&1; then
+            echo "@dohoons/mplayer@${VER} is already published on npm — skipping."
+          else
+            pnpm --filter @dohoons/mplayer publish --access public --no-git-checks --provenance
+          fi
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Publish @dohoons/mplayer-react
-        run: pnpm --filter @dohoons/mplayer-react publish --access public --no-git-checks --provenance
+        run: |
+          VER=$(node -p "require('./packages/react/package.json').version")
+          if npm view "@dohoons/mplayer-react@${VER}" version >/dev/null 2>&1; then
+            echo "@dohoons/mplayer-react@${VER} is already published on npm — skipping."
+          else
+            pnpm --filter @dohoons/mplayer-react publish --access public --no-git-checks --provenance
+          fi
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
