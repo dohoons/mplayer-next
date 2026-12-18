@@ -18,6 +18,33 @@
     "README.md",
     "LICENSE"
   ],
+  "keywords": [
+    "react",
+    "media-player",
+    "video-player",
+    "audio-player",
+    "html5",
+    "typescript",
+    "mplayer"
+  ],
+  "author": {
+    "name": "dohoons",
+    "email": "dohoons@gmail.com",
+    "url": "https://github.com/dohoons"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dohoons/mplayer-next.git",
+    "directory": "packages/react"
+  },
+  "homepage": "https://github.com/dohoons/mplayer-next#readme",
+  "bugs": {
+    "url": "https://github.com/dohoons/mplayer-next/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "peerDependencies": {
     "@dohoons/mplayer": "^1.0.0",
     "react": ">=18.0.0",
@@ -34,7 +61,6 @@
     "vite": "^6.0.7",
     "vite-plugin-dts": "^4.4.0"
   },
-  "license": "MIT",
   "scripts": {
     "build": "vite build",
     "typecheck": "tsc --noEmit"
