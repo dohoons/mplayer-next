@@ -9,6 +9,9 @@ import {
 } from '@dohoons/mplayer';
 import { MPlayer, type MPlayerHandle } from '@dohoons/mplayer-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ApiReference } from './components/ApiReference';
+import { CodeTabs } from './components/CodeTabs';
+import { FEATURES, HERO_STATS } from './data/docs';
 
 const PLAYLIST: PlaylistItem[] = [
   {
@@ -17,19 +20,19 @@ const PLAYLIST: PlaylistItem[] = [
     artist: 'Blender Foundation',
     album: 'MPlayer Showcase',
     src: [
-      { src: '/media/VfE_html5.mp4', type: 'video/mp4' },
-      { src: '/media/VfE.webm', type: 'video/webm' },
+      { src: './media/VfE_html5.mp4', type: 'video/mp4' },
+      { src: './media/VfE.webm', type: 'video/webm' },
     ],
-    poster: '/media/poster.png',
+    poster: './media/poster.png',
     subtitles: [
-      { src: '/media/subtitles-ko.vtt', srclang: 'ko', label: '한국어', default: true },
-      { src: '/media/subtitles-en.vtt', srclang: 'en', label: 'English' },
+      { src: './media/subtitles-ko.vtt', srclang: 'ko', label: '한국어', default: true },
+      { src: './media/subtitles-en.vtt', srclang: 'en', label: 'English' },
     ],
-    chapters: '/media/chapters.vtt',
+    chapters: './media/chapters.vtt',
     thumbnails: (time: number): ThumbnailCue => ({
       start: Math.floor(time),
       end: Math.floor(time) + 1,
-      url: time > 25 ? '/media/big-buck-bunny_poster.png' : '/media/poster.png',
+      url: time > 25 ? './media/big-buck-bunny_poster.png' : './media/poster.png',
     }),
   },
   {
@@ -37,9 +40,9 @@ const PLAYLIST: PlaylistItem[] = [
     title: 'Big Buck Bunny — Director Cut Loop',
     artist: 'Peach Open Movie',
     album: 'MPlayer Showcase',
-    src: '/media/VfE_html5.mp4',
-    poster: '/media/big-buck-bunny_poster.png',
-    subtitles: [{ src: '/media/subtitles-en.vtt', srclang: 'en', label: 'English', default: true }],
+    src: './media/VfE_html5.mp4',
+    poster: './media/big-buck-bunny_poster.png',
+    subtitles: [{ src: './media/subtitles-en.vtt', srclang: 'en', label: 'English', default: true }],
     chapters: [
       { start: 0, end: 18, title: 'Intro Sequence' },
       { start: 18, end: 40, title: 'Woodland Chase' },
@@ -48,7 +51,7 @@ const PLAYLIST: PlaylistItem[] = [
     thumbnails: (time: number): ThumbnailCue => ({
       start: Math.floor(time),
       end: Math.floor(time) + 1,
-      url: '/media/big-buck-bunny_poster.png',
+      url: './media/big-buck-bunny_poster.png',
     }),
   },
 ];
@@ -60,6 +63,8 @@ const ACCENTS = [
   { name: 'Emerald', hex: '#10b981', glow: 'rgba(16, 185, 129, 0.38)' },
   { name: 'Chalk', hex: '#f4f5f7', glow: 'rgba(244, 245, 247, 0.32)' },
 ];
+
+const INSTALL_CMD = 'pnpm add @dohoons/mplayer @dohoons/mplayer-react';
 
 interface LogEntry {
   id: number;
@@ -84,6 +89,7 @@ export function App() {
   const [shuffle, setShuffle] = useState(false);
   const [sizeTier, setSizeTier] = useState<SizeTier>('lg');
   const [logs, setLogs] = useState<LogEntry[]>([]);
+  const [copiedInstall, setCopiedInstall] = useState(false);
 
   const pushLog = useCallback((event: string, detail: string) => {
     const now = new Date();
@@ -108,8 +114,8 @@ export function App() {
     const instance = new VanillaMPlayer(el, {
       skin: 'minimal',
       aspectRatio: '16 / 9',
-      poster: '/media/big-buck-bunny_poster.png',
-      src: '/media/VfE_html5.mp4',
+      poster: './media/big-buck-bunny_poster.png',
+      src: './media/VfE_html5.mp4',
       chapters: [
         { start: 0, title: 'Opening' },
         { start: 20, title: 'Middle' },
@@ -128,239 +134,409 @@ export function App() {
     pushLog('repeatmodechange', next);
   };
 
+  const copyInstall = async () => {
+    try {
+      await navigator.clipboard.writeText(INSTALL_CMD);
+      setCopiedInstall(true);
+      setTimeout(() => setCopiedInstall(false), 1600);
+    } catch {
+      // Clipboard API unavailable
+    }
+  };
+
   return (
-    <div className="pg-shell">
-      <header className="pg-header">
-        <div className="pg-brand">
-          <span className="pg-badge">v1.0 · ZERO-DEP CORE</span>
-          <h1>
+    <div className="pg-page">
+      {/* Top Sticky Navigation */}
+      <nav className="pg-nav" aria-label="Primary navigation">
+        <div className="pg-nav-inner">
+          <a href="#top" className="pg-nav-brand">
+            <span className="pg-nav-dot" aria-hidden="true" />
             <span>@dohoons/</span>
             <em>mplayer</em>
-          </h1>
-          <p className="pg-lead">
-            Modern, skinnable HTML5 video &amp; audio engine built with TypeScript, CSS Container
-            Queries, WebVTT subtitles/chapters/thumbnails, streaming adapters, and a React wrapper.
-          </p>
+            <span className="pg-nav-ver">v1.0</span>
+          </a>
+
+          <div className="pg-nav-links">
+            <a href="#demo">Demo</a>
+            <a href="#features">Features</a>
+            <a href="#quickstart">Quick Start</a>
+            <a href="#skins">Audio &amp; Vanilla</a>
+            <a href="#api">API</a>
+          </div>
+
+          <div className="pg-nav-actions">
+            <a
+              href="https://www.npmjs.com/package/@dohoons/mplayer"
+              target="_blank"
+              rel="noreferrer"
+              className="pg-nav-ext"
+            >
+              npm
+            </a>
+            <a
+              href="https://github.com/dohoons/mplayer-next"
+              target="_blank"
+              rel="noreferrer"
+              className="pg-nav-cta"
+            >
+              GitHub ↗
+            </a>
+          </div>
         </div>
-        <div className="pg-install">
-          <code>pnpm add @dohoons/mplayer @dohoons/mplayer-react</code>
-        </div>
-      </header>
+      </nav>
 
-      <main className="pg-main">
-        {/* Control Toolbar */}
-        <section className="pg-toolbar" aria-label="Interactive player controls">
-          <div className="pg-tool-group">
-            <span className="pg-tool-label">SKIN</span>
-            <div className="pg-seg">
-              {(['basic', 'minimal', 'studio-tape'] as const).map((name) => (
-                <button
-                  key={name}
-                  type="button"
-                  className={`pg-seg-btn ${skin === name ? 'is-active' : ''}`}
-                  onClick={() => setSkin(name)}
-                >
-                  {name}
-                </button>
-              ))}
+      <div id="top" className="pg-shell">
+        {/* Editorial Hero */}
+        <header className="pg-hero">
+          <div className="pg-hero-copy">
+            <span className="pg-badge">ZERO-DEPENDENCY · TYPESCRIPT · SKINNABLE</span>
+            <h1>
+              One media engine.
+              <br />
+              <em>Any skin.</em> Zero bloat.
+            </h1>
+            <p className="pg-lead">
+              네이티브 <code>&lt;video&gt;</code>·<code>&lt;audio&gt;</code>를 그대로 감싸는 모던
+              HTML5 미디어 플레이어. CSS Container Queries, 디자인 토큰, WebVTT 자막·챕터·썸네일,
+              HLS/DASH 어댑터, React 래퍼까지 하나의 아키텍처로 제공합니다.
+            </p>
+
+            <div className="pg-hero-cta-row">
+              <a href="#demo" className="pg-btn-primary">
+                Live Playground
+              </a>
+              <a href="#quickstart" className="pg-btn-ghost">
+                Quick Start Guide
+              </a>
+              <button
+                type="button"
+                className="pg-install-btn"
+                onClick={() => void copyInstall()}
+                title="Click to copy install command"
+              >
+                <code>{INSTALL_CMD}</code>
+                <span className="pg-install-tag">{copiedInstall ? 'Copied ✓' : 'Copy'}</span>
+              </button>
             </div>
           </div>
 
-          <div className="pg-tool-group">
-            <span className="pg-tool-label">ACCENT TOKEN</span>
-            <div className="pg-swatches">
-              {ACCENTS.map((item, idx) => (
-                <button
-                  key={item.name}
-                  type="button"
-                  className={`pg-swatch ${accentIdx === idx ? 'is-active' : ''}`}
-                  style={{ '--swatch': item.hex } as React.CSSProperties}
-                  title={item.name}
-                  aria-label={`Accent ${item.name}`}
-                  onClick={() => setAccentIdx(idx)}
-                />
-              ))}
-            </div>
-          </div>
-
-          <div className="pg-tool-group pg-width-tool">
-            <span className="pg-tool-label">
-              CONTAINER WIDTH · <strong>{containerWidthPct}%</strong> ({sizeTier.toUpperCase()})
-            </span>
-            <input
-              type="range"
-              min={32}
-              max={100}
-              value={containerWidthPct}
-              onChange={(e) => setContainerWidthPct(Number(e.target.value))}
-              aria-label="Resize player container width"
-            />
-          </div>
-        </section>
-
-        {/* Main Interactive Video Stage + Side Panel */}
-        <section className="pg-stage-grid">
-          <div className="pg-stage-column">
-            <div className="pg-stage-frame" style={{ width: `${containerWidthPct}%` }}>
-              <MPlayer
-                ref={playerRef}
-                type="video"
-                skin={skin}
-                theme={theme}
-                aspectRatio="16 / 9"
-                playlist={PLAYLIST}
-                repeat={repeatMode}
-                shuffle={shuffle}
-                onReady={() => pushLog('ready', `skin=${skin}`)}
-                onPlay={() => pushLog('play', 'Playback started')}
-                onPause={() => pushLog('pause', 'Playback paused')}
-                onSkinChange={({ skin: next }) => pushLog('skinchange', next)}
-                onChaptersLoaded={({ chapters: list }) => setChapters(list)}
-                onChapterChange={({ chapter, index }) => {
-                  setActiveChapterIdx(index);
-                  if (chapter) pushLog('chapterchange', chapter.title);
-                }}
-                onTrackChange={({ item, index }) => {
-                  setActiveTrackIdx(index);
-                  pushLog('trackchange', `#${index + 1} ${item.title ?? ''}`);
-                }}
-                onSubtitleChange={({ track }) =>
-                  pushLog('subtitlechange', track ? track.label : 'Off')
-                }
-                onFullscreenChange={({ isFullscreen }) =>
-                  pushLog('fullscreenchange', String(isFullscreen))
-                }
-                onResize={({ tier }) => setSizeTier(tier)}
-              />
-            </div>
-
-            {/* Chapter Jump Strip */}
-            <div className="pg-card">
-              <div className="pg-card-head">
-                <h2>Chapters</h2>
-                <span className="pg-hint">WebVTT markers · Hover seekbar for preview</span>
+          <div className="pg-stats-strip" aria-label="Library highlights">
+            {HERO_STATS.map((stat) => (
+              <div key={stat.label} className="pg-stat">
+                <strong>{stat.value}</strong>
+                <span>{stat.label}</span>
               </div>
-              <div className="pg-chapters">
-                {chapters.map((ch, idx) => (
-                  <button
-                    key={`${ch.start}-${ch.title}`}
-                    type="button"
-                    className={`pg-chapter-chip ${activeChapterIdx === idx ? 'is-active' : ''}`}
-                    onClick={() => playerRef.current?.player?.seekToChapter(idx)}
-                  >
-                    <span className="pg-chip-time">{formatTime(ch.start)}</span>
-                    <span className="pg-chip-title">{ch.title}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
+            ))}
           </div>
+        </header>
 
-          <aside className="pg-side-column">
-            {/* Playlist Panel */}
-            <div className="pg-card">
-              <div className="pg-card-head">
-                <h2>Playlist</h2>
-                <div className="pg-mini-actions">
-                  <button type="button" className="pg-pill-btn" onClick={cycleRepeat}>
-                    Repeat: {repeatMode}
-                  </button>
-                  <button
-                    type="button"
-                    className={`pg-pill-btn ${shuffle ? 'is-on' : ''}`}
-                    onClick={() => {
-                      setShuffle((s) => !s);
-                      pushLog('shufflechange', String(!shuffle));
-                    }}
-                  >
-                    Shuffle
-                  </button>
+        <main className="pg-main">
+          {/* Section 1: Interactive Live Demo */}
+          <section id="demo" className="pg-section">
+            <div className="pg-section-head">
+              <span className="pg-eyebrow">01 · INTERACTIVE PLAYGROUND</span>
+              <h2>스킨, 토큰, 반응형 컨테이너를 직접 조작해 보세요</h2>
+              <p>
+                재생 중 스킨을 핫스왑하거나 컨테이너 폭 슬라이더를 움직여{' '}
+                <code>@container</code> 브레이크포인트와 우클릭 메뉴, 챕터 탐색을 바로 확인할 수
+                있습니다.
+              </p>
+            </div>
+
+            <div className="pg-toolbar" aria-label="Interactive player controls">
+              <div className="pg-tool-group">
+                <span className="pg-tool-label">SKIN</span>
+                <div className="pg-seg">
+                  {(['basic', 'minimal', 'studio-tape'] as const).map((name) => (
+                    <button
+                      key={name}
+                      type="button"
+                      className={`pg-seg-btn ${skin === name ? 'is-active' : ''}`}
+                      onClick={() => setSkin(name)}
+                    >
+                      {name}
+                    </button>
+                  ))}
                 </div>
               </div>
-              <ul className="pg-playlist">
-                {PLAYLIST.map((item, idx) => (
-                  <li key={item.id}>
+
+              <div className="pg-tool-group">
+                <span className="pg-tool-label">ACCENT TOKEN</span>
+                <div className="pg-swatches">
+                  {ACCENTS.map((item, idx) => (
                     <button
+                      key={item.name}
                       type="button"
-                      className={`pg-track-row ${activeTrackIdx === idx ? 'is-active' : ''}`}
-                      onClick={() => void playerRef.current?.playTrack(idx)}
-                    >
-                      <span className="pg-track-num">{String(idx + 1).padStart(2, '0')}</span>
-                      <span className="pg-track-info">
-                        <strong>{item.title}</strong>
-                        <small>{item.artist}</small>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
+                      className={`pg-swatch ${accentIdx === idx ? 'is-active' : ''}`}
+                      style={{ '--swatch': item.hex } as React.CSSProperties}
+                      title={item.name}
+                      aria-label={`Accent ${item.name}`}
+                      onClick={() => setAccentIdx(idx)}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div className="pg-tool-group pg-width-tool">
+                <span className="pg-tool-label">
+                  WIDTH · <strong>{containerWidthPct}%</strong> ({sizeTier.toUpperCase()})
+                </span>
+                <input
+                  type="range"
+                  min={32}
+                  max={100}
+                  value={containerWidthPct}
+                  onChange={(e) => setContainerWidthPct(Number(e.target.value))}
+                  aria-label="Resize player container width"
+                />
+              </div>
             </div>
 
-            {/* Event Telemetry */}
-            <div className="pg-card pg-log-card">
-              <div className="pg-card-head">
-                <h2>Event Telemetry</h2>
-                <button type="button" className="pg-pill-btn" onClick={() => setLogs([])}>
-                  Clear
-                </button>
+            <div className="pg-stage-grid">
+              <div className="pg-stage-column">
+                <div className="pg-stage-frame" style={{ width: `${containerWidthPct}%` }}>
+                  <MPlayer
+                    ref={playerRef}
+                    type="video"
+                    skin={skin}
+                    theme={theme}
+                    aspectRatio="16 / 9"
+                    playlist={PLAYLIST}
+                    repeat={repeatMode}
+                    shuffle={shuffle}
+                    onReady={() => pushLog('ready', `skin=${skin}`)}
+                    onPlay={() => pushLog('play', 'Playback started')}
+                    onPause={() => pushLog('pause', 'Playback paused')}
+                    onSkinChange={({ skin: next }) => pushLog('skinchange', next)}
+                    onChaptersLoaded={({ chapters: list }) => setChapters(list)}
+                    onChapterChange={({ chapter, index }) => {
+                      setActiveChapterIdx(index);
+                      if (chapter) pushLog('chapterchange', chapter.title);
+                    }}
+                    onTrackChange={({ item, index }) => {
+                      setActiveTrackIdx(index);
+                      pushLog('trackchange', `#${index + 1} ${item.title ?? ''}`);
+                    }}
+                    onSubtitleChange={({ track }) =>
+                      pushLog('subtitlechange', track ? track.label : 'Off')
+                    }
+                    onFullscreenChange={({ isFullscreen }) =>
+                      pushLog('fullscreenchange', String(isFullscreen))
+                    }
+                    onResize={({ tier }) => setSizeTier(tier)}
+                  />
+                </div>
+
+                {/* Chapter Jump Strip */}
+                <div className="pg-card">
+                  <div className="pg-card-head">
+                    <h3>Chapters</h3>
+                    <span className="pg-hint">WebVTT markers · Hover seekbar for preview</span>
+                  </div>
+                  <div className="pg-chapters">
+                    {chapters.map((ch, idx) => (
+                      <button
+                        key={`${ch.start}-${ch.title}`}
+                        type="button"
+                        className={`pg-chapter-chip ${activeChapterIdx === idx ? 'is-active' : ''}`}
+                        onClick={() => playerRef.current?.player?.seekToChapter(idx)}
+                      >
+                        <span className="pg-chip-time">{formatTime(ch.start)}</span>
+                        <span className="pg-chip-title">{ch.title}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
-              <div className="pg-logs">
-                {logs.length === 0 ? (
-                  <p className="pg-empty">Interact with the player to see live events…</p>
-                ) : (
-                  logs.map((entry) => (
-                    <div key={entry.id} className="pg-log-row">
-                      <span className="pg-log-time">{entry.time}</span>
-                      <span className="pg-log-evt">{entry.event}</span>
-                      <span className="pg-log-detail">{entry.detail}</span>
+
+              <aside className="pg-side-column">
+                {/* Playlist Panel */}
+                <div className="pg-card">
+                  <div className="pg-card-head">
+                    <h3>Playlist</h3>
+                    <div className="pg-mini-actions">
+                      <button type="button" className="pg-pill-btn" onClick={cycleRepeat}>
+                        Repeat: {repeatMode}
+                      </button>
+                      <button
+                        type="button"
+                        className={`pg-pill-btn ${shuffle ? 'is-on' : ''}`}
+                        onClick={() => {
+                          setShuffle((s) => !s);
+                          pushLog('shufflechange', String(!shuffle));
+                        }}
+                      >
+                        Shuffle
+                      </button>
                     </div>
-                  ))
-                )}
+                  </div>
+                  <ul className="pg-playlist">
+                    {PLAYLIST.map((item, idx) => (
+                      <li key={item.id}>
+                        <button
+                          type="button"
+                          className={`pg-track-row ${activeTrackIdx === idx ? 'is-active' : ''}`}
+                          onClick={() => void playerRef.current?.playTrack(idx)}
+                        >
+                          <span className="pg-track-num">{String(idx + 1).padStart(2, '0')}</span>
+                          <span className="pg-track-info">
+                            <strong>{item.title}</strong>
+                            <small>{item.artist}</small>
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                {/* Event Telemetry */}
+                <div className="pg-card pg-log-card">
+                  <div className="pg-card-head">
+                    <h3>Event Telemetry</h3>
+                    <button type="button" className="pg-pill-btn" onClick={() => setLogs([])}>
+                      Clear
+                    </button>
+                  </div>
+                  <div className="pg-logs">
+                    {logs.length === 0 ? (
+                      <p className="pg-empty">Interact with the player to see live events…</p>
+                    ) : (
+                      logs.map((entry) => (
+                        <div key={entry.id} className="pg-log-row">
+                          <span className="pg-log-time">{entry.time}</span>
+                          <span className="pg-log-evt">{entry.event}</span>
+                          <span className="pg-log-detail">{entry.detail}</span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              </aside>
+            </div>
+          </section>
+
+          {/* Section 2: Features Bento Grid */}
+          <section id="features" className="pg-section">
+            <div className="pg-section-head">
+              <span className="pg-eyebrow">02 · ARCHITECTURE</span>
+              <h2>가벼운 코어 위에 실전 기능을 깔끔하게 쌓았습니다</h2>
+              <p>
+                불필요한 런타임 의존성 없이 필요한 기능만 트리셰이킹하고, 스킨과 스트리밍 어댑터는
+                레고처럼 교체할 수 있습니다.
+              </p>
+            </div>
+
+            <div className="pg-feature-grid">
+              {FEATURES.map((feat) => (
+                <article key={feat.title} className="pg-feature-card">
+                  <span className="pg-feature-tag">{feat.tag}</span>
+                  <h3>{feat.title}</h3>
+                  <p>{feat.description}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+
+          {/* Section 3: Quick Start Code Examples */}
+          <section id="quickstart" className="pg-section">
+            <div className="pg-section-head">
+              <span className="pg-eyebrow">03 · QUICK START</span>
+              <h2>5줄로 시작하는 Vanilla · React · Streaming · Custom Skin</h2>
+              <p>
+                기본 스킨 CSS를 정적으로 import하고 <code>new MPlayer()</code> 또는{' '}
+                <code>&lt;MPlayer /&gt;</code>를 마운트하면 바로 동작합니다.
+              </p>
+            </div>
+
+            <CodeTabs />
+          </section>
+
+          {/* Section 4: Audio Decks + Vanilla TS Mount */}
+          <section id="skins" className="pg-section">
+            <div className="pg-section-head">
+              <span className="pg-eyebrow">04 · AUDIO &amp; VANILLA SHOWCASE</span>
+              <h2>비디오와 오디오, 프레임워크 유무에 관계없이 동일한 인터페이스</h2>
+            </div>
+
+            <div className="pg-secondary-grid">
+              <div className="pg-card">
+                <div className="pg-card-head">
+                  <h3>Audio Deck · Basic &amp; Minimal</h3>
+                  <span className="pg-hint">Same engine, zero video chrome</span>
+                </div>
+                <div className="pg-audio-stack">
+                  <MPlayer
+                    type="audio"
+                    skin="basic"
+                    theme={theme}
+                    src="./media/VfE_html5.mp4"
+                    mediaSession={{ title: 'Broadcast Audio — Basic Skin', artist: 'MPlayer' }}
+                    chapters={[
+                      { start: 0, title: 'Intro' },
+                      { start: 20, title: 'Main Theme' },
+                      { start: 45, title: 'Outro' },
+                    ]}
+                  />
+                  <MPlayer
+                    type="audio"
+                    skin="minimal"
+                    src="./media/VfE_html5.mp4"
+                    mediaSession={{ title: 'Floating Pill — Minimal Skin', artist: 'MPlayer' }}
+                  />
+                </div>
+              </div>
+
+              <div className="pg-card">
+                <div className="pg-card-head">
+                  <h3>Vanilla TypeScript Mount</h3>
+                  <span className="pg-hint">new MPlayer(videoEl, options)</span>
+                </div>
+                <div className="pg-vanilla-host">
+                  <video ref={vanillaVideoRef} />
+                </div>
               </div>
             </div>
-          </aside>
-        </section>
+          </section>
 
-        {/* Secondary Showcase Grid: Audio Decks + Vanilla TS */}
-        <section className="pg-secondary-grid">
-          <div className="pg-card">
-            <div className="pg-card-head">
-              <h2>Audio Deck · Basic &amp; Minimal</h2>
-              <span className="pg-hint">Same engine, zero video chrome</span>
+          {/* Section 5: API Reference */}
+          <section id="api" className="pg-section">
+            <div className="pg-section-head">
+              <span className="pg-eyebrow">05 · API REFERENCE</span>
+              <h2>옵션 · 메서드 · 이벤트 · CSS 토큰 · 단축키</h2>
+              <p>모든 옵션과 이벤트 페이로드는 완전한 TypeScript 타입 정의를 제공합니다.</p>
             </div>
-            <div className="pg-audio-stack">
-              <MPlayer
-                type="audio"
-                skin="basic"
-                theme={theme}
-                src="/media/VfE_html5.mp4"
-                mediaSession={{ title: 'Broadcast Audio — Basic Skin', artist: 'MPlayer' }}
-                chapters={[
-                  { start: 0, title: 'Intro' },
-                  { start: 20, title: 'Main Theme' },
-                  { start: 45, title: 'Outro' },
-                ]}
-              />
-              <MPlayer
-                type="audio"
-                skin="minimal"
-                src="/media/VfE_html5.mp4"
-                mediaSession={{ title: 'Floating Pill — Minimal Skin', artist: 'MPlayer' }}
-              />
-            </div>
-          </div>
 
-          <div className="pg-card">
-            <div className="pg-card-head">
-              <h2>Vanilla TypeScript Mount</h2>
-              <span className="pg-hint">new MPlayer(videoEl, options)</span>
-            </div>
-            <div className="pg-vanilla-host">
-              <video ref={vanillaVideoRef} />
-            </div>
+            <ApiReference />
+          </section>
+        </main>
+
+        {/* Footer */}
+        <footer className="pg-footer">
+          <div className="pg-footer-left">
+            <strong>@dohoons/mplayer</strong>
+            <span>MIT License · Built with TypeScript &amp; Vite</span>
           </div>
-        </section>
-      </main>
+          <div className="pg-footer-links">
+            <a href="https://github.com/dohoons/mplayer-next" target="_blank" rel="noreferrer">
+              GitHub
+            </a>
+            <a
+              href="https://www.npmjs.com/package/@dohoons/mplayer"
+              target="_blank"
+              rel="noreferrer"
+            >
+              @dohoons/mplayer
+            </a>
+            <a
+              href="https://www.npmjs.com/package/@dohoons/mplayer-react"
+              target="_blank"
+              rel="noreferrer"
+            >
+              @dohoons/mplayer-react
+            </a>
+          </div>
+        </footer>
+      </div>
     </div>
   );
 }
