@@ -1,0 +1,19 @@
+WEBVTT
+
+00:00:01.000 --> 00:00:06.000
+@dohoons/mplayer — Modern, zero-dependency HTML5 Media Player
+
+00:00:06.500 --> 00:00:13.000
+Powered by CSS Container Queries, design tokens, and hot-swappable skins.
+
+00:00:13.500 --> 00:00:21.000
+Built-in WebVTT subtitles, chapter markers, seek previews, and playlists.
+
+00:00:22.000 --> 00:00:32.000
+Try keyboard shortcuts (Space, F, M, J/L, arrows) and the custom context menu.
+
+00:00:33.000 --> 00:00:46.000
+Extensible via HLS & DASH adapters plus the @dohoons/mplayer-react wrapper.
+
+00:00:47.000 --> 00:01:00.000
+Toggle skins or drag the container width slider to see responsive breakpoints.

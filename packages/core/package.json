@@ -1,0 +1,52 @@
+{
+  "name": "@dohoons/mplayer",
+  "version": "1.0.0",
+  "description": "Modern, zero-dependency, skinnable HTML5 Video & Audio Player with TypeScript, ARIA, WebVTT, Chapters, Playlist, and Streaming Adapters.",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./styles.css": "./dist/styles.css",
+    "./skins/base.css": "./dist/skins/base.css",
+    "./skins/basic.css": "./dist/skins/basic.css",
+    "./skins/minimal.css": "./dist/skins/minimal.css"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "media-player",
+    "video-player",
+    "audio-player",
+    "html5",
+    "typescript",
+    "skinnable",
+    "hls",
+    "dash",
+    "webvtt",
+    "mplayer"
+  ],
+  "author": {
+    "name": "dohoons",
+    "email": "dohoons@gmail.com"
+  },
+  "license": "MIT",
+  "scripts": {
+    "build": "vite build && node scripts/build-css.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.3",
+    "vite": "^6.0.7",
+    "vite-plugin-dts": "^4.4.0"
+  }
+}
