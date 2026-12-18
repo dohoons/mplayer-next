@@ -32,7 +32,7 @@ const player = new MPlayer('#my-video', {
   skin: 'basic', // 'basic' | 'minimal' | custom SkinDefinition
   aspectRatio: '16 / 9',
   subtitles: [
-    { src: '/subtitles-ko.vtt', srclang: 'ko', label: '한국어', default: true },
+    { src: '/subtitles-en.vtt', srclang: 'en', label: 'English', default: true },
   ],
   chapters: '/chapters.vtt',
   thumbnails: '/thumbnails.vtt',

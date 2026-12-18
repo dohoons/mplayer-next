@@ -75,8 +75,8 @@ const player = new MPlayer('#my-video', {
   aspectRatio: '16 / 9',
   volume: 0.8,
   subtitles: [
-    { src: '/subtitles-ko.vtt', srclang: 'ko', label: '한국어', default: true },
-    { src: '/subtitles-en.vtt', srclang: 'en', label: 'English' },
+    { src: '/subtitles-en.vtt', srclang: 'en', label: 'English', default: true },
+    { src: '/subtitles-ko.vtt', srclang: 'ko', label: 'Korean' },
   ],
   chapters: '/chapters.vtt',
   thumbnails: '/thumbnails.vtt',

@@ -25,8 +25,8 @@ const PLAYLIST: PlaylistItem[] = [
     ],
     poster: './media/poster.png',
     subtitles: [
-      { src: './media/subtitles-ko.vtt', srclang: 'ko', label: '한국어', default: true },
-      { src: './media/subtitles-en.vtt', srclang: 'en', label: 'English' },
+      { src: './media/subtitles-en.vtt', srclang: 'en', label: 'English', default: true },
+      { src: './media/subtitles-ko.vtt', srclang: 'ko', label: '한국어' },
     ],
     chapters: './media/chapters.vtt',
     thumbnails: (time: number): ThumbnailCue => ({
@@ -196,9 +196,10 @@ export function App() {
               <em>Any skin.</em> Zero bloat.
             </h1>
             <p className="pg-lead">
-              네이티브 <code>&lt;video&gt;</code>·<code>&lt;audio&gt;</code>를 그대로 감싸는 모던
-              HTML5 미디어 플레이어. CSS Container Queries, 디자인 토큰, WebVTT 자막·챕터·썸네일,
-              HLS/DASH 어댑터, React 래퍼까지 하나의 아키텍처로 제공합니다.
+              A modern HTML5 media player that wraps native <code>&lt;video&gt;</code> and{' '}
+              <code>&lt;audio&gt;</code> with zero runtime dependencies. Powered by CSS Container
+              Queries, design tokens, WebVTT subtitles, chapters &amp; thumbnails, HLS/DASH
+              adapters, and an official React wrapper.
             </p>
 
             <div className="pg-hero-cta-row">
@@ -235,11 +236,11 @@ export function App() {
           <section id="demo" className="pg-section">
             <div className="pg-section-head">
               <span className="pg-eyebrow">01 · INTERACTIVE PLAYGROUND</span>
-              <h2>스킨, 토큰, 반응형 컨테이너를 직접 조작해 보세요</h2>
+              <h2>Hot-swap skins, tweak tokens, and test responsive breakpoints live</h2>
               <p>
-                재생 중 스킨을 핫스왑하거나 컨테이너 폭 슬라이더를 움직여{' '}
-                <code>@container</code> 브레이크포인트와 우클릭 메뉴, 챕터 탐색을 바로 확인할 수
-                있습니다.
+                Switch skins mid-playback, drag the container width slider to inspect{' '}
+                <code>@container</code> breakpoints, right-click for the custom menu, or hover the
+                scrub rail for chapter &amp; thumbnail previews.
               </p>
             </div>
 
@@ -419,10 +420,10 @@ export function App() {
           <section id="features" className="pg-section">
             <div className="pg-section-head">
               <span className="pg-eyebrow">02 · ARCHITECTURE</span>
-              <h2>가벼운 코어 위에 실전 기능을 깔끔하게 쌓았습니다</h2>
+              <h2>Production-ready capabilities on a featherweight core</h2>
               <p>
-                불필요한 런타임 의존성 없이 필요한 기능만 트리셰이킹하고, 스킨과 스트리밍 어댑터는
-                레고처럼 교체할 수 있습니다.
+                Zero runtime dependencies by default — tree-shake what you need and plug in skins or
+                streaming adapters cleanly without bloat.
               </p>
             </div>
 
@@ -441,10 +442,10 @@ export function App() {
           <section id="quickstart" className="pg-section">
             <div className="pg-section-head">
               <span className="pg-eyebrow">03 · QUICK START</span>
-              <h2>5줄로 시작하는 Vanilla · React · Streaming · Custom Skin</h2>
+              <h2>Up and running in five lines — Vanilla, React, Streaming, or Custom Skins</h2>
               <p>
-                기본 스킨 CSS를 정적으로 import하고 <code>new MPlayer()</code> 또는{' '}
-                <code>&lt;MPlayer /&gt;</code>를 마운트하면 바로 동작합니다.
+                Import a stylesheet and mount <code>new MPlayer()</code> or{' '}
+                <code>&lt;MPlayer /&gt;</code> with zero boilerplate.
               </p>
             </div>
 
@@ -455,7 +456,7 @@ export function App() {
           <section id="skins" className="pg-section">
             <div className="pg-section-head">
               <span className="pg-eyebrow">04 · AUDIO &amp; VANILLA SHOWCASE</span>
-              <h2>비디오와 오디오, 프레임워크 유무에 관계없이 동일한 인터페이스</h2>
+              <h2>One consistent interface for video, audio, and any framework</h2>
             </div>
 
             <div className="pg-secondary-grid">
@@ -502,8 +503,8 @@ export function App() {
           <section id="api" className="pg-section">
             <div className="pg-section-head">
               <span className="pg-eyebrow">05 · API REFERENCE</span>
-              <h2>옵션 · 메서드 · 이벤트 · CSS 토큰 · 단축키</h2>
-              <p>모든 옵션과 이벤트 페이로드는 완전한 TypeScript 타입 정의를 제공합니다.</p>
+              <h2>Options, Methods, Events, CSS Tokens &amp; Shortcuts</h2>
+              <p>Every option and event payload ships with strict TypeScript definitions.</p>
             </div>
 
             <ApiReference />
