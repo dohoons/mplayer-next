@@ -8,28 +8,34 @@ import { PiPController } from './core/pip';
 import { PlaylistManager } from './core/playlist';
 import { SubtitleManager } from './core/subtitles';
 import { ThumbnailManager } from './core/thumbnails';
-import { basicSkin } from './skins/basic';
-import { ICONS } from './skins/icons';
-import { minimalSkin } from './skins/minimal';
-import { getSkin, registerSkin } from './skins/registry';
+import { basicTheme } from './themes/basic';
+import { ICONS } from './themes/icons';
+import { minimalTheme } from './themes/minimal';
+import { noneTheme } from './themes/none';
+import { getTheme, registerTheme } from './themes/registry';
 import type {
   ChapterItem,
   ContextMenuItem,
   IMPlayer,
   MediaMetadataConfig,
   MediaType,
+  MPlayerClassNames,
   MPlayerEventHandler,
-  MPlayerEventMap,
   MPlayerEventName,
   MPlayerOptions,
+  MPlayerSlot,
+  MPlayerSlotProps,
+  MPlayerTokens,
   PlaylistItem,
   QualityLevel,
   RepeatMode,
   SizeTier,
-  SkinDefinition,
+  SlotStyleProps,
   SourceAdapter,
   SourceItem,
   SubtitleTrack,
+  ThemeDefinition,
+  ThemeInput,
 } from './types';
 import { ContextMenu } from './ui/context-menu';
 import { Slider } from './ui/slider';
@@ -43,9 +49,10 @@ import {
   toCssSize,
 } from './util';
 
-// Register built-in skins by default
-registerSkin(basicSkin);
-registerSkin(minimalSkin);
+// Register built-in themes by default
+registerTheme(basicTheme);
+registerTheme(minimalTheme);
+registerTheme(noneTheme);
 
 interface UIRefs {
   mediaWrap: HTMLElement | null;
@@ -64,7 +71,10 @@ interface UIRefs {
   btnFullscreen: HTMLButtonElement | null;
   progressEl: HTMLElement | null;
   bufferedEl: HTMLElement | null;
+  progressFillEl: HTMLElement | null;
+  progressThumbEl: HTMLElement | null;
   volumeEl: HTMLElement | null;
+  timeWrap: HTMLElement | null;
   timeCurrent: HTMLElement | null;
   timeDuration: HTMLElement | null;
   chapterLabel: HTMLElement | null;
@@ -75,7 +85,30 @@ interface UIRefs {
   previewTime: HTMLElement | null;
 }
 
+interface AppliedSlotStyle {
+  el: HTMLElement;
+  classes: string[];
+  styleKeys: string[];
+}
+
 const DEFAULT_PLAYBACK_RATES = [0.5, 0.75, 1, 1.25, 1.5, 2];
+
+function setBoolAttr(el: Element | null | undefined, name: string, on: boolean): void {
+  if (!el) return;
+  if (on) {
+    el.setAttribute(name, '');
+  } else {
+    el.removeAttribute(name);
+  }
+}
+
+function splitClasses(str?: string): string[] {
+  if (!str) return [];
+  return str
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+}
 
 export class MPlayer implements IMPlayer {
   readonly el: HTMLMediaElement;
@@ -86,8 +119,15 @@ export class MPlayer implements IMPlayer {
   private opt: MPlayerOptions;
   private bus = new EventBus();
   private _container: HTMLElement | null = null;
+  private _externalContainer = false;
   private _destroyed = false;
   private _hasPlayed = false;
+  private activeTheme: ThemeDefinition = basicTheme;
+
+  private currentTokens: MPlayerTokens = {};
+  private currentClassNames: MPlayerClassNames = {};
+  private currentSlotProps: MPlayerSlotProps = {};
+  private appliedSlotStyles: AppliedSlotStyle[] = [];
 
   private ui: UIRefs | null = null;
   private progressSlider: Slider | null = null;
@@ -109,7 +149,7 @@ export class MPlayer implements IMPlayer {
 
   private mediaAbort: AbortController | null = null;
   private uiAbort: AbortController | null = null;
-  private skinCleanup: (() => void) | null = null;
+  private themeCleanup: (() => void) | null = null;
   private resizeObserver: ResizeObserver | null = null;
   private activeTimer: ReturnType<typeof setTimeout> | null = null;
   private lastSizeTier: SizeTier | null = null;
@@ -136,6 +176,10 @@ export class MPlayer implements IMPlayer {
     this.isVideo = this.el.tagName === 'VIDEO';
     this.mediaType = this.isVideo ? 'video' : 'audio';
     this.opt = { ...options };
+    this.currentTokens = { ...(options.tokens ?? {}) };
+    this.currentClassNames = { ...(options.classNames ?? {}) };
+    this.currentSlotProps = { ...(options.slotProps ?? {}) };
+
     this.playbackRates = options.playbackRates?.length
       ? options.playbackRates.slice()
       : DEFAULT_PLAYBACK_RATES.slice();
@@ -158,8 +202,10 @@ export class MPlayer implements IMPlayer {
     );
 
     this.pipCtrl = new PiPController(this.el, (isPiP) => {
+      setBoolAttr(this._container, 'data-pip', isPiP);
       if (this.ui?.btnPiP) {
         this.ui.btnPiP.setAttribute('aria-pressed', isPiP ? 'true' : 'false');
+        setBoolAttr(this.ui.btnPiP, 'data-pip', isPiP);
       }
       this.bus.emit('pipchange', { isPiP });
     });
@@ -356,24 +402,17 @@ export class MPlayer implements IMPlayer {
   }
 
   // ---------------------------------------------------------------------------
-  // Skin & Theme
+  // Theme, Tokens, ClassNames & SlotProps
   // ---------------------------------------------------------------------------
 
-  setSkin(skin: string | SkinDefinition): this {
-    if (this._destroyed) return this;
-    const def = getSkin(skin);
-    if (!def) {
-      throw new Error(`[MPlayer] Skin "${String(skin)}" is not registered.`);
-    }
+  setTheme(theme: ThemeInput): this {
+    if (this._destroyed || this._externalContainer) return this;
+    const def = this.resolveTheme(theme);
 
     const oldContainer = this._container;
     this.teardownUI();
 
-    const newContainer = def.render({
-      mediaType: this.mediaType,
-      mediaEl: this.el,
-      player: this,
-    });
+    const newContainer = this.renderThemeContainer(def);
 
     if (oldContainer && oldContainer.parentNode) {
       oldContainer.parentNode.replaceChild(newContainer, oldContainer);
@@ -381,19 +420,29 @@ export class MPlayer implements IMPlayer {
       this.el.parentNode.insertBefore(newContainer, this.el);
     }
 
+    this.activeTheme = def;
     this._container = newContainer;
     this.mountUI(def);
     this.syncAllUI();
-    this.bus.emit('skinchange', { skin: def.name });
+    this.bus.emit('themechange', { theme: def.name });
     return this;
   }
 
-  setTheme(tokens: Record<string, string>): this {
-    if (!this._container) return this;
-    for (const [key, value] of Object.entries(tokens)) {
-      const prop = key.startsWith('--') ? key : `--mp-${key}`;
-      this._container.style.setProperty(prop, value);
-    }
+  setTokens(tokens: MPlayerTokens): this {
+    this.currentTokens = { ...tokens };
+    this.applyTokens();
+    return this;
+  }
+
+  setClassNames(classNames: MPlayerClassNames): this {
+    this.currentClassNames = { ...classNames };
+    this.applySlotStyles();
+    return this;
+  }
+
+  setSlotProps(slotProps: MPlayerSlotProps): this {
+    this.currentSlotProps = { ...slotProps };
+    this.applySlotStyles();
     return this;
   }
 
@@ -408,6 +457,7 @@ export class MPlayer implements IMPlayer {
     this.activeAdapter = null;
     this._hasPlayed = false;
     this._container?.classList.remove('mp-has-played');
+    setBoolAttr(this._container, 'data-has-played', false);
 
     const chosen = this.pickSource(source);
     if (!chosen) return;
@@ -562,7 +612,6 @@ export class MPlayer implements IMPlayer {
   }
 
   async prevTrack(): Promise<void> {
-    // If more than 3 seconds into the track, restart current track first
     if (this.el.currentTime > 3) {
       this.seek(0);
       return;
@@ -616,6 +665,12 @@ export class MPlayer implements IMPlayer {
 
     this.bus.emit('destroy', { player: this });
 
+    try {
+      this.el.pause();
+    } catch {
+      // Ignore environments without media playback implementation
+    }
+
     this.teardownUI();
     this.mediaAbort?.abort();
     this.mediaAbort = null;
@@ -626,9 +681,8 @@ export class MPlayer implements IMPlayer {
     this.mediaSessionCtrl.clear();
     this.subtitlesMgr.clear(this.el);
 
-    // Restore original element in DOM with its original attributes
     const container = this._container;
-    if (container && container.parentNode) {
+    if (!this._externalContainer && container && container.parentNode) {
       container.parentNode.replaceChild(this.el, container);
     }
     this._container = null;
@@ -678,27 +732,27 @@ export class MPlayer implements IMPlayer {
     if (this.opt.repeat) this.playlistMgr.setRepeatMode(this.opt.repeat);
     if (typeof this.opt.shuffle === 'boolean') this.playlistMgr.setShuffle(this.opt.shuffle);
 
-    // Render and wrap initial skin
-    const skinInput = this.opt.skin ?? 'basic';
-    const skinDef = getSkin(skinInput) ?? basicSkin;
-    const container = skinDef.render({
-      mediaType: this.mediaType,
-      mediaEl: this.el,
-      player: this,
-    });
-
-    if (this.el.parentNode) {
-      this.el.parentNode.insertBefore(container, this.el);
+    if (this.opt.container) {
+      // Headless / React Primitives mode: wire directly onto caller-owned DOM tree
+      this._externalContainer = true;
+      this.activeTheme = noneTheme;
+      this._container = this.opt.container;
+    } else {
+      const themeDef = this.resolveTheme(this.opt.theme ?? 'basic');
+      this.activeTheme = themeDef;
+      const container = this.renderThemeContainer(themeDef);
+      if (this.el.parentNode) {
+        this.el.parentNode.insertBefore(container, this.el);
+      }
+      this._container = container;
     }
-    this._container = container;
 
     this.bindMediaEvents();
     this.fullscreenCtrl.bind();
     this.pipCtrl.bind();
     this.mediaSessionCtrl.init(this.opt.mediaSession);
-    this.mountUI(skinDef);
+    this.mountUI(this.activeTheme);
 
-    // Load playlist or standalone source / tracks
     if (this.opt.playlist && this.opt.playlist.length > 0) {
       void this.setPlaylist(this.opt.playlist, this.opt.initialTrackIndex ?? 0);
     } else {
@@ -722,14 +776,50 @@ export class MPlayer implements IMPlayer {
     this.bus.emit('ready', { player: this });
   }
 
-  private mountUI(skinDef: SkinDefinition): void {
+  private resolveTheme(input: ThemeInput): ThemeDefinition {
+    const resolved = getTheme(input);
+    if (!resolved) {
+      throw new Error(`[MPlayer] Theme "${String(input)}" is not registered.`);
+    }
+    return resolved;
+  }
+
+  private renderThemeContainer(def: ThemeDefinition): HTMLElement {
+    const ctx = {
+      mediaType: this.mediaType,
+      mediaEl: this.el,
+      player: this,
+    };
+
+    let container: HTMLElement;
+    if (typeof def.render === 'function') {
+      container = def.render(ctx);
+    } else {
+      const baseName = def.extends ?? 'none';
+      const baseTheme = getTheme(baseName) ?? noneTheme;
+      container = baseTheme.render!(ctx);
+    }
+
+    if (def.className) {
+      for (const cls of splitClasses(def.className)) {
+        container.classList.add(cls);
+      }
+    }
+
+    return container;
+  }
+
+  private mountUI(themeDef: ThemeDefinition): void {
     const container = this._container;
     if (!container) return;
 
     this.uiAbort = new AbortController();
     const { signal } = this.uiAbort;
 
-    // Apply container layout options
+    container.setAttribute('data-mp-root', '');
+    container.setAttribute('data-theme', themeDef.name);
+    container.setAttribute('data-media-type', this.mediaType);
+
     if (this.opt.flexible) {
       container.classList.add('mp-is-flexible');
     }
@@ -743,9 +833,7 @@ export class MPlayer implements IMPlayer {
 
     if (isIOS()) {
       container.classList.add('mp-is-ios');
-    }
-    if (this.opt.theme) {
-      this.setTheme(this.opt.theme);
+      container.setAttribute('data-ios', '');
     }
 
     const refs: UIRefs = {
@@ -765,7 +853,10 @@ export class MPlayer implements IMPlayer {
       btnFullscreen: container.querySelector('[data-mp-fullscreen]'),
       progressEl: container.querySelector('[data-mp-progress]'),
       bufferedEl: container.querySelector('[data-mp-buffered]'),
+      progressFillEl: container.querySelector('[data-mp-progress] [data-mp-slider-fill]'),
+      progressThumbEl: container.querySelector('[data-mp-progress] [data-mp-slider-thumb]'),
       volumeEl: container.querySelector('[data-mp-volume]'),
+      timeWrap: container.querySelector('[data-mp-time]'),
       timeCurrent: container.querySelector('[data-mp-time-current]'),
       timeDuration: container.querySelector('[data-mp-time-duration]'),
       chapterLabel: container.querySelector('[data-mp-chapter-label]'),
@@ -777,12 +868,18 @@ export class MPlayer implements IMPlayer {
     };
     this.ui = refs;
 
-    // Move media element into skin media slot
-    if (refs.mediaWrap) {
-      refs.mediaWrap.appendChild(this.el);
-    } else {
-      container.prepend(this.el);
+    // Move media element into theme media slot (unless using external React container)
+    if (!this._externalContainer) {
+      if (refs.mediaWrap) {
+        refs.mediaWrap.appendChild(this.el);
+      } else {
+        container.prepend(this.el);
+      }
     }
+
+    // Apply tokens & slot styles (theme defaults merged with runtime options)
+    this.applyTokens();
+    this.applySlotStyles();
 
     // Poster setup
     const posterSrc = this.opt.poster ?? this.el.getAttribute('poster');
@@ -869,12 +966,14 @@ export class MPlayer implements IMPlayer {
       refs.btnPiP.hidden = !this.pipCtrl.isSupported;
     }
 
-    // Controls activity & focus tracking
+    // Controls activity & focus tracking (sync both classes & data-* attributes)
     const activateControls = () => {
       container.classList.add('mp-is-active');
+      setBoolAttr(container, 'data-active', true);
       if (this.activeTimer) clearTimeout(this.activeTimer);
       this.activeTimer = setTimeout(() => {
         container.classList.remove('mp-is-active');
+        setBoolAttr(container, 'data-active', false);
       }, this.opt.controlsHideDelay ?? 2400);
     };
 
@@ -885,6 +984,7 @@ export class MPlayer implements IMPlayer {
       () => {
         if (this.activeTimer) clearTimeout(this.activeTimer);
         container.classList.remove('mp-is-active');
+        setBoolAttr(container, 'data-active', false);
       },
       { signal },
     );
@@ -892,6 +992,7 @@ export class MPlayer implements IMPlayer {
       'focusin',
       () => {
         container.classList.add('mp-is-focus-within');
+        setBoolAttr(container, 'data-focus-within', true);
       },
       { signal },
     );
@@ -900,6 +1001,7 @@ export class MPlayer implements IMPlayer {
       (e) => {
         if (!container.contains(e.relatedTarget as Node | null)) {
           container.classList.remove('mp-is-focus-within');
+          setBoolAttr(container, 'data-focus-within', false);
         }
       },
       { signal },
@@ -922,7 +1024,7 @@ export class MPlayer implements IMPlayer {
     // Keyboard shortcuts
     this.keyboardCtrl.bind(container);
 
-    // ResizeObserver for programmatic resize events + data-mp-size attribute
+    // ResizeObserver for programmatic resize events + data-size attribute
     if (typeof ResizeObserver !== 'undefined') {
       this.resizeObserver = new ResizeObserver((entries) => {
         const entry = entries[0];
@@ -931,21 +1033,21 @@ export class MPlayer implements IMPlayer {
         const tier = getSizeTier(width);
         if (tier !== this.lastSizeTier) {
           this.lastSizeTier = tier;
-          container.dataset.mpSize = tier;
+          container.setAttribute('data-size', tier);
         }
         this.bus.emit('resize', { width, height, tier });
       });
       this.resizeObserver.observe(container);
     }
 
-    // Optional custom skin mount hook
-    const cleanup = skinDef.mount?.({
+    // Optional custom theme mount hook
+    const cleanup = themeDef.mount?.({
       container,
       mediaType: this.mediaType,
       player: this,
     });
     if (typeof cleanup === 'function') {
-      this.skinCleanup = cleanup;
+      this.themeCleanup = cleanup;
     }
   }
 
@@ -954,8 +1056,9 @@ export class MPlayer implements IMPlayer {
       clearTimeout(this.activeTimer);
       this.activeTimer = null;
     }
-    this.skinCleanup?.();
-    this.skinCleanup = null;
+    this.clearAppliedSlotStyles();
+    this.themeCleanup?.();
+    this.themeCleanup = null;
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
     this.keyboardCtrl.unbind();
@@ -969,6 +1072,137 @@ export class MPlayer implements IMPlayer {
     this.uiAbort = null;
     this.ui = null;
     this.lastSizeTier = null;
+  }
+
+  private applyTokens(): void {
+    if (!this._container) return;
+    const merged: MPlayerTokens = {
+      ...(this.activeTheme.tokens ?? {}),
+      ...this.currentTokens,
+    };
+    for (const [key, value] of Object.entries(merged)) {
+      const prop = key.startsWith('--') ? key : `--mp-${key}`;
+      this._container.style.setProperty(prop, value);
+    }
+  }
+
+  private clearAppliedSlotStyles(): void {
+    for (const entry of this.appliedSlotStyles) {
+      for (const cls of entry.classes) {
+        entry.el.classList.remove(cls);
+      }
+      for (const key of entry.styleKeys) {
+        entry.el.style.removeProperty(key);
+      }
+    }
+    this.appliedSlotStyles = [];
+  }
+
+  private getSlotElement(slot: MPlayerSlot): HTMLElement | null {
+    if (!this.ui) return null;
+    switch (slot) {
+      case 'root':
+        return this._container;
+      case 'media':
+        return this.ui.mediaWrap;
+      case 'poster':
+        return this.ui.poster;
+      case 'centerPlay':
+        return this.ui.centerPlay;
+      case 'loader':
+        return this.ui.loader;
+      case 'subtitles':
+        return this.ui.subtitles;
+      case 'controls':
+        return this.ui.controls;
+      case 'playButton':
+        return this.ui.btnPlay;
+      case 'prevButton':
+        return this.ui.btnPrev;
+      case 'nextButton':
+        return this.ui.btnNext;
+      case 'muteButton':
+        return this.ui.btnMute;
+      case 'volumeSlider':
+        return this.ui.volumeEl;
+      case 'progressSlider':
+        return this.ui.progressEl;
+      case 'buffered':
+        return this.ui.bufferedEl;
+      case 'progressFill':
+        return this.ui.progressFillEl;
+      case 'progressThumb':
+        return this.ui.progressThumbEl;
+      case 'preview':
+        return this.ui.previewEl;
+      case 'time':
+        return this.ui.timeWrap;
+      case 'chapterLabel':
+        return this.ui.chapterLabel;
+      case 'trackTitle':
+        return this.ui.trackTitle;
+      case 'speedButton':
+        return this.ui.btnSpeed;
+      case 'ccButton':
+        return this.ui.btnCC;
+      case 'pipButton':
+        return this.ui.btnPiP;
+      case 'fullscreenButton':
+        return this.ui.btnFullscreen;
+    }
+  }
+
+  private applySlotStyles(): void {
+    this.clearAppliedSlotStyles();
+    if (!this.ui) return;
+
+    const allSlots = new Set<MPlayerSlot>([
+      ...(Object.keys(this.activeTheme.classNames ?? {}) as MPlayerSlot[]),
+      ...(Object.keys(this.activeTheme.slotProps ?? {}) as MPlayerSlot[]),
+      ...(Object.keys(this.currentClassNames) as MPlayerSlot[]),
+      ...(Object.keys(this.currentSlotProps) as MPlayerSlot[]),
+    ]);
+
+    for (const slot of allSlots) {
+      const el = this.getSlotElement(slot);
+      if (!el) continue;
+
+      const themeSlot: SlotStyleProps | undefined = this.activeTheme.slotProps?.[slot];
+      const userSlot: SlotStyleProps | undefined = this.currentSlotProps[slot];
+
+      const classes = [
+        ...splitClasses(this.activeTheme.classNames?.[slot]),
+        ...splitClasses(themeSlot?.className),
+        ...splitClasses(this.currentClassNames[slot]),
+        ...splitClasses(userSlot?.className),
+      ];
+
+      const addedClasses: string[] = [];
+      for (const cls of classes) {
+        if (!el.classList.contains(cls)) {
+          el.classList.add(cls);
+          addedClasses.push(cls);
+        }
+      }
+
+      const mergedStyle: Record<string, string | number | undefined> = {
+        ...(themeSlot?.style ?? {}),
+        ...(userSlot?.style ?? {}),
+      };
+      const addedStyleKeys: string[] = [];
+      for (const [prop, val] of Object.entries(mergedStyle)) {
+        if (val === undefined) continue;
+        const cssProp = prop.startsWith('--')
+          ? prop
+          : prop.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`);
+        el.style.setProperty(cssProp, String(val));
+        addedStyleKeys.push(cssProp);
+      }
+
+      if (addedClasses.length > 0 || addedStyleKeys.length > 0) {
+        this.appliedSlotStyles.push({ el, classes: addedClasses, styleKeys: addedStyleKeys });
+      }
+    }
   }
 
   private bindMediaEvents(): void {
@@ -1003,11 +1237,13 @@ export class MPlayer implements IMPlayer {
       case 'play':
         this._hasPlayed = true;
         this._container?.classList.add('mp-has-played');
+        setBoolAttr(this._container, 'data-has-played', true);
         this.syncPlayStateUI();
         this.mediaSessionCtrl.updatePlaybackState('playing');
         break;
       case 'playing':
         this._container?.classList.remove('mp-is-buffering');
+        setBoolAttr(this._container, 'data-buffering', false);
         this.syncPlayStateUI();
         break;
       case 'pause':
@@ -1016,11 +1252,13 @@ export class MPlayer implements IMPlayer {
         break;
       case 'waiting':
         this._container?.classList.add('mp-is-buffering');
+        setBoolAttr(this._container, 'data-buffering', true);
         break;
       case 'canplay':
       case 'canplaythrough':
       case 'seeked':
         this._container?.classList.remove('mp-is-buffering');
+        setBoolAttr(this._container, 'data-buffering', false);
         this.syncBufferedUI();
         break;
       case 'progress':
@@ -1068,6 +1306,7 @@ export class MPlayer implements IMPlayer {
     this.renderChapterMarkers();
     if (this._hasPlayed) {
       this._container?.classList.add('mp-has-played');
+      setBoolAttr(this._container, 'data-has-played', true);
     }
     const metaTitle =
       this.playlistMgr.getCurrentItem()?.title ??
@@ -1080,13 +1319,22 @@ export class MPlayer implements IMPlayer {
   private syncPlayStateUI(): void {
     const isPlaying = !this.el.paused && !this.el.ended;
     this._container?.classList.toggle('mp-is-playing', isPlaying);
+    setBoolAttr(this._container, 'data-playing', isPlaying);
+    setBoolAttr(this._container, 'data-paused', !isPlaying);
+
     if (this.ui?.btnPlay) {
-      this.ui.btnPlay.innerHTML = isPlaying ? ICONS.pause : ICONS.play;
+      if (!this.ui.btnPlay.hasAttribute('data-mp-custom-content')) {
+        this.ui.btnPlay.innerHTML = isPlaying ? ICONS.pause : ICONS.play;
+      }
       this.ui.btnPlay.setAttribute('aria-label', isPlaying ? 'Pause' : 'Play');
+      setBoolAttr(this.ui.btnPlay, 'data-playing', isPlaying);
     }
     if (this.ui?.centerPlay) {
-      this.ui.centerPlay.innerHTML = isPlaying ? ICONS.pause : ICONS.play;
+      if (!this.ui.centerPlay.hasAttribute('data-mp-custom-content')) {
+        this.ui.centerPlay.innerHTML = isPlaying ? ICONS.pause : ICONS.play;
+      }
       this.ui.centerPlay.setAttribute('aria-label', isPlaying ? 'Pause' : 'Play');
+      setBoolAttr(this.ui.centerPlay, 'data-playing', isPlaying);
     }
   }
 
@@ -1113,14 +1361,18 @@ export class MPlayer implements IMPlayer {
 
   private syncVolumeUI(): void {
     const muted = this.el.muted || this.el.volume === 0;
+    setBoolAttr(this._container, 'data-muted', muted);
     if (this.ui?.btnMute) {
-      this.ui.btnMute.innerHTML = muted
-        ? ICONS.volumeMuted
-        : this.el.volume < 0.5
-          ? ICONS.volumeLow
-          : ICONS.volumeHigh;
+      if (!this.ui.btnMute.hasAttribute('data-mp-custom-content')) {
+        this.ui.btnMute.innerHTML = muted
+          ? ICONS.volumeMuted
+          : this.el.volume < 0.5
+            ? ICONS.volumeLow
+            : ICONS.volumeHigh;
+      }
       this.ui.btnMute.setAttribute('aria-label', muted ? 'Unmute' : 'Mute');
       this.ui.btnMute.setAttribute('aria-pressed', muted ? 'true' : 'false');
+      setBoolAttr(this.ui.btnMute, 'data-muted', muted);
     }
     if (this.volumeSlider && !this.volumeSlider.isDragging) {
       this.volumeSlider.setValue(muted ? 0 : this.el.volume * 100);
@@ -1128,7 +1380,7 @@ export class MPlayer implements IMPlayer {
   }
 
   private syncSpeedUI(): void {
-    if (this.ui?.btnSpeed) {
+    if (this.ui?.btnSpeed && !this.ui.btnSpeed.hasAttribute('data-mp-custom-content')) {
       const rate = Number(this.el.playbackRate.toFixed(2));
       this.ui.btnSpeed.textContent = `${rate}x`;
     }
@@ -1136,12 +1388,15 @@ export class MPlayer implements IMPlayer {
 
   private syncFullscreenButton(active: boolean): void {
     if (!this.ui?.btnFullscreen) return;
-    this.ui.btnFullscreen.innerHTML = active ? ICONS.exitFullscreen : ICONS.fullscreen;
+    if (!this.ui.btnFullscreen.hasAttribute('data-mp-custom-content')) {
+      this.ui.btnFullscreen.innerHTML = active ? ICONS.exitFullscreen : ICONS.fullscreen;
+    }
     this.ui.btnFullscreen.setAttribute(
       'aria-label',
       active ? 'Exit fullscreen' : 'Fullscreen',
     );
     this.ui.btnFullscreen.setAttribute('aria-pressed', active ? 'true' : 'false');
+    setBoolAttr(this.ui.btnFullscreen, 'data-fullscreen', active);
   }
 
   private syncPosterUI(posterSrc: string | null | undefined): void {
@@ -1161,6 +1416,7 @@ export class MPlayer implements IMPlayer {
       this.ui.btnCC.hidden = tracks.length === 0;
       const active = this.subtitlesMgr.getActiveIndex() >= 0;
       this.ui.btnCC.setAttribute('aria-pressed', active ? 'true' : 'false');
+      setBoolAttr(this.ui.btnCC, 'data-active', active);
     }
     this.syncSubtitleCueText();
   }
@@ -1260,8 +1516,6 @@ export class MPlayer implements IMPlayer {
     }
 
     preview.classList.add('mp-is-visible');
-
-    // Clamp preview horizontally inside progress rail bounds
     const previewWidth = preview.offsetWidth || 80;
     const half = previewWidth / 2;
     const rawLeft = (percent / 100) * rect.width;
@@ -1309,7 +1563,10 @@ export class MPlayer implements IMPlayer {
 
     const nextIdx = this.playlistMgr.getNextIndex(true);
     if (nextIdx >= 0) {
-      if (nextIdx === this.playlistMgr.getCurrentIndex() && this.playlistMgr.getRepeatMode() === 'one') {
+      if (
+        nextIdx === this.playlistMgr.getCurrentIndex() &&
+        this.playlistMgr.getRepeatMode() === 'one'
+      ) {
         this.seek(0);
         void this.play();
       } else {
@@ -1323,7 +1580,6 @@ export class MPlayer implements IMPlayer {
       return { src: source };
     }
     if (source.length === 0) return null;
-    // Prefer adapter-supported or natively playable source
     for (const candidate of source) {
       if (this.adapters.some((a) => a.canPlay(candidate.src, candidate.type))) {
         return candidate;
@@ -1423,7 +1679,7 @@ export class MPlayer implements IMPlayer {
     items.push(
       { divider: true },
       {
-        label: '@dohoons/mplayer v1.0',
+        label: '@dohoons/mplayer',
         disabled: true,
       },
     );

@@ -137,6 +137,10 @@ export class FullscreenController {
     const container = this.getContainer();
     if (!container) return;
     container.classList.toggle('mp-is-fullscreen', active);
-    container.dataset.mpFullscreen = active ? 'true' : 'false';
+    if (active) {
+      container.setAttribute('data-fullscreen', '');
+    } else {
+      container.removeAttribute('data-fullscreen');
+    }
   }
 }

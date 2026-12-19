@@ -3,7 +3,7 @@ import {
   MPlayer,
   createDashAdapter,
   createHlsAdapter,
-  registerSkin,
+  defineTheme,
   type HlsLikeConstructor,
 } from '../src';
 
@@ -14,7 +14,6 @@ function createVideo(attrs: Record<string, string> = {}): HTMLVideoElement {
   for (const [k, v] of Object.entries(attrs)) {
     video.setAttribute(k, v);
   }
-  // Stub play/pause/load for happy-dom
   let isPaused = true;
   Object.defineProperty(video, 'paused', { get: () => isPaused, configurable: true });
   Object.defineProperty(video, 'duration', { value: 120, writable: true, configurable: true });
@@ -42,25 +41,30 @@ describe('MPlayer core', () => {
     document.body.innerHTML = '';
   });
 
-  it('wraps video element, hides native controls, and restores DOM cleanly on destroy()', () => {
+  it('wraps video element, syncs data-* states, and restores DOM cleanly on destroy()', () => {
     const video = createVideo({ id: 'hero-vid' });
     const host = video.parentElement!;
 
     const onPlay = vi.fn();
     const player = new MPlayer('#hero-vid', {
-      skin: 'basic',
+      theme: 'basic',
       volume: 0.6,
       events: { play: onPlay },
     });
 
     expect(player.isVideo).toBe(true);
     expect(video.controls).toBe(false);
-    expect(player.container?.classList.contains('mp-skin-basic')).toBe(true);
-    expect(player.container?.contains(video)).toBe(true);
+    expect(player.container?.getAttribute('data-theme')).toBe('basic');
+    expect(player.container?.getAttribute('data-media-type')).toBe('video');
+    expect(player.container?.hasAttribute('data-paused')).toBe(true);
+    expect(player.container?.hasAttribute('data-playing')).toBe(false);
     expect(player.volume).toBeCloseTo(0.6);
 
     void player.play();
     expect(onPlay).toHaveBeenCalledTimes(1);
+    expect(player.container?.hasAttribute('data-playing')).toBe(true);
+    expect(player.container?.hasAttribute('data-has-played')).toBe(true);
+    expect(player.container?.hasAttribute('data-paused')).toBe(false);
 
     player.destroy();
 
@@ -74,9 +78,22 @@ describe('MPlayer core', () => {
     expect(onPlay).toHaveBeenCalledTimes(1);
   });
 
-  it('hot-swaps skins including custom registered skins without losing the media element', () => {
-    registerSkin({
-      name: 'test-custom',
+  it('supports defineTheme() for style-only themes, 3rd-party custom layouts, and theme="none"', () => {
+    const styleOnlyTheme = defineTheme({
+      name: 'brand-ocean',
+      extends: 'basic',
+      tokens: { accent: '#0284c7', radius: '20px' },
+      classNames: { controls: 'tw-controls bg-slate-900/80' },
+      slotProps: {
+        playButton: {
+          className: 'sx-play',
+          style: { borderRadius: '999px' },
+        },
+      },
+    });
+
+    const customLayoutTheme = defineTheme({
+      name: 'custom-layout',
       render({ mediaType }) {
         const el = document.createElement('div');
         el.className = `mp-root mp-custom mp-is-${mediaType}`;
@@ -86,21 +103,45 @@ describe('MPlayer core', () => {
     });
 
     const video = createVideo();
-    const player = new MPlayer(video, { skin: 'basic' });
-    const skinSpy = vi.fn();
-    player.on('skinchange', skinSpy);
+    const themeSpy = vi.fn();
+    const player = new MPlayer(video, {
+      theme: styleOnlyTheme,
+      events: { themechange: themeSpy },
+    });
 
-    player.setSkin('minimal');
-    expect(player.container?.classList.contains('mp-skin-minimal')).toBe(true);
-    expect(player.container?.contains(video)).toBe(true);
+    expect(player.container?.getAttribute('data-theme')).toBe('brand-ocean');
+    expect(player.container?.style.getPropertyValue('--mp-accent')).toBe('#0284c7');
+    expect(player.container?.style.getPropertyValue('--mp-radius')).toBe('20px');
+    expect(player.container?.querySelector('[data-mp-controls]')?.classList.contains('tw-controls')).toBe(true);
+    const playBtn = player.container?.querySelector<HTMLElement>('[data-mp-play]');
+    expect(playBtn?.classList.contains('sx-play')).toBe(true);
+    expect(playBtn?.style.borderRadius).toBe('999px');
 
-    player.setSkin('test-custom');
+    // Switch to theme="none" with user slotProps (e.g. StyleX output)
+    player.setTheme('none');
+    expect(player.container?.getAttribute('data-theme')).toBe('none');
+    expect(player.container?.classList.contains('mp-headless')).toBe(true);
+
+    player.setSlotProps({
+      controls: { className: 'stylex-bar', style: { paddingInline: '16px' } },
+    });
+    const controlsEl = player.container?.querySelector<HTMLElement>('[data-mp-controls]');
+    expect(controlsEl?.classList.contains('stylex-bar')).toBe(true);
+    expect(controlsEl?.style.getPropertyValue('padding-inline')).toBe('16px');
+
+    // Replacing slotProps cleans up previous custom class & style
+    player.setSlotProps({
+      controls: { className: 'emotion-bar' },
+    });
+    expect(controlsEl?.classList.contains('stylex-bar')).toBe(false);
+    expect(controlsEl?.classList.contains('emotion-bar')).toBe(true);
+    expect(controlsEl?.style.getPropertyValue('padding-inline')).toBe('');
+
+    // Switch to custom layout theme
+    player.setTheme(customLayoutTheme);
     expect(player.container?.classList.contains('mp-custom')).toBe(true);
     expect(player.container?.contains(video)).toBe(true);
-    expect(skinSpy).toHaveBeenCalledTimes(2);
-
-    player.setTheme({ accent: '#06b6d4' });
-    expect(player.container?.style.getPropertyValue('--mp-accent')).toBe('#06b6d4');
+    expect(themeSpy).toHaveBeenCalledTimes(2);
 
     player.destroy();
   });
@@ -114,6 +155,7 @@ describe('MPlayer core', () => {
 
     player.container!.dispatchEvent(new KeyboardEvent('keydown', { key: 'm', bubbles: true }));
     expect(player.muted).toBe(true);
+    expect(player.container?.hasAttribute('data-muted')).toBe(true);
 
     player.container!.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
@@ -154,7 +196,6 @@ describe('MPlayer core', () => {
       events: { chapterchange: chapterSpy },
     });
 
-    // Wait for async chapter load microtask
     await Promise.resolve();
 
     expect(player.getChapters()).toHaveLength(3);
@@ -189,7 +230,6 @@ describe('MPlayer core', () => {
     await player.nextTrack();
     expect(player.getCurrentTrackIndex()).toBe(1);
 
-    // Wraps to 0 when repeat === 'all'
     await player.nextTrack();
     expect(player.getCurrentTrackIndex()).toBe(0);
 
@@ -241,7 +281,6 @@ describe('MPlayer core', () => {
     expect(mockHlsInstance.loadSource).toHaveBeenCalledWith('https://example.com/live/master.m3u8');
     expect(mockHlsInstance.attachMedia).toHaveBeenCalledWith(video);
 
-    // Simulate manifest parsed
     listeners.get('hlsManifestParsed')?.();
     expect(player.getQualities()).toHaveLength(3);
     expect(player.getQualities()[2]?.label).toBe('1080p');
@@ -250,7 +289,6 @@ describe('MPlayer core', () => {
     expect(mockHlsInstance.currentLevel).toBe(1);
     expect(player.getCurrentQuality()).toBe(1);
 
-    // Switch to DASH stream -> should detach HLS and initialize DASH
     await player.setSource('https://example.com/vod/stream.mpd');
     expect(mockHlsInstance.destroy).toHaveBeenCalledTimes(1);
     expect(mockDashPlayer.initialize).toHaveBeenCalledWith(

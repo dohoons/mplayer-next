@@ -13,9 +13,9 @@
       "require": "./dist/index.cjs"
     },
     "./styles.css": "./dist/styles.css",
-    "./skins/base.css": "./dist/skins/base.css",
-    "./skins/basic.css": "./dist/skins/basic.css",
-    "./skins/minimal.css": "./dist/skins/minimal.css"
+    "./themes/base.css": "./dist/themes/base.css",
+    "./themes/basic.css": "./dist/themes/basic.css",
+    "./themes/minimal.css": "./dist/themes/minimal.css"
   },
   "files": [
     "dist",

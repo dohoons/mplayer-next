@@ -116,6 +116,7 @@ export class Slider {
       e.stopPropagation();
       this.dragging = true;
       this.el.classList.add('mp-is-dragging');
+      this.el.setAttribute('data-dragging', '');
       this.el.focus({ preventScroll: true });
       try {
         this.el.setPointerCapture(e.pointerId);
@@ -141,6 +142,7 @@ export class Slider {
       if (!this.dragging) return;
       this.dragging = false;
       this.el.classList.remove('mp-is-dragging');
+      this.el.removeAttribute('data-dragging');
       try {
         if (this.el.hasPointerCapture?.(e.pointerId)) {
           this.el.releasePointerCapture(e.pointerId);

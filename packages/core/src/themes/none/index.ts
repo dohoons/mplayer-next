@@ -1,9 +1,18 @@
-import type { SkinDefinition, SkinRenderContext } from '../../types';
+import type { ThemeDefinition, ThemeRenderContext } from '../../types';
 import { ICONS } from '../icons';
+import { defineTheme } from '../registry';
 
-function renderBasic({ mediaType }: SkinRenderContext): HTMLElement {
+/**
+ * Clean, unstyled structural markup with semantic `data-mp-*` slots.
+ * Used by `theme: 'none'` or any `defineTheme({ extends: 'none', classNames/slotProps })`.
+ */
+export function renderBaseMarkup(
+  { mediaType }: ThemeRenderContext,
+  rootClassName: string,
+): HTMLElement {
   const root = document.createElement('div');
-  root.className = `mp-root mp-skin-basic mp-is-${mediaType}`;
+  root.className = rootClassName;
+  root.setAttribute('data-mp-root', '');
   root.setAttribute('tabindex', '0');
   root.setAttribute('role', 'region');
   root.setAttribute('aria-label', mediaType === 'video' ? 'Video player' : 'Audio player');
@@ -59,7 +68,7 @@ function renderBasic({ mediaType }: SkinRenderContext): HTMLElement {
               </div>
             </div>
           </div>
-          <div class="mp-time">
+          <div class="mp-time" data-mp-time>
             <span class="mp-time-current" data-mp-time-current>00:00</span>
             <span class="mp-time-sep">/</span>
             <span class="mp-time-duration" data-mp-time-duration>00:00</span>
@@ -85,8 +94,9 @@ function renderBasic({ mediaType }: SkinRenderContext): HTMLElement {
   return root;
 }
 
-export const basicSkin: SkinDefinition = {
-  name: 'basic',
-  className: 'mp-skin-basic',
-  render: renderBasic,
-};
+export const noneTheme: ThemeDefinition = defineTheme({
+  name: 'none',
+  render(ctx) {
+    return renderBaseMarkup(ctx, `mp-headless mp-is-${ctx.mediaType}`);
+  },
+});

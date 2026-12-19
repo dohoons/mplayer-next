@@ -1,0 +1,99 @@
+/* ==========================================================================
+   Theme: basic — Studio Broadcast Deck (@layer mplayer)
+   ========================================================================== */
+
+@layer mplayer {
+  .mp-theme-basic {
+    --mp-accent: #f59e0b;
+    --mp-accent-glow: rgba(245, 158, 11, 0.35);
+    --mp-control-height: 68px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.38);
+  }
+
+  .mp-theme-basic .mp-controls {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 6;
+    padding: 20px 14px 10px;
+    background: linear-gradient(
+      to top,
+      rgba(9, 10, 14, 0.94) 0%,
+      rgba(9, 10, 14, 0.72) 60%,
+      rgba(9, 10, 14, 0) 100%
+    );
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .mp-theme-basic[data-media-type='video'][data-playing]:not([data-active]):not([data-focus-within]) .mp-controls {
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+  }
+
+  .mp-theme-basic .mp-progress-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+  }
+
+  .mp-theme-basic .mp-progress {
+    width: 100%;
+  }
+
+  .mp-theme-basic .mp-controls-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .mp-theme-basic .mp-controls-left,
+  .mp-theme-basic .mp-controls-right {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .mp-theme-basic .mp-chapter-pill {
+    padding-left: 8px;
+    border-left: 1px solid rgba(255, 255, 255, 0.16);
+  }
+
+  /* Audio variant */
+  .mp-theme-basic[data-media-type='audio'] {
+    background: linear-gradient(145deg, #161822 0%, #0d0f15 100%);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 14px;
+  }
+
+  .mp-theme-basic[data-media-type='audio'] .mp-controls {
+    position: relative;
+    background: none;
+    padding: 14px 16px 12px;
+    gap: 8px;
+  }
+
+  .mp-theme-basic .mp-audio-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .mp-theme-basic .mp-track-title {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--mp-text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

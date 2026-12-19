@@ -1,6 +1,42 @@
 export type MediaType = 'video' | 'audio';
 export type RepeatMode = 'none' | 'one' | 'all';
 export type SizeTier = 'sm' | 'md' | 'lg';
+export type BuiltInThemeName = 'basic' | 'minimal' | 'none';
+
+export type MPlayerSlot =
+  | 'root'
+  | 'media'
+  | 'poster'
+  | 'centerPlay'
+  | 'loader'
+  | 'subtitles'
+  | 'controls'
+  | 'playButton'
+  | 'prevButton'
+  | 'nextButton'
+  | 'muteButton'
+  | 'volumeSlider'
+  | 'progressSlider'
+  | 'buffered'
+  | 'progressFill'
+  | 'progressThumb'
+  | 'preview'
+  | 'time'
+  | 'chapterLabel'
+  | 'trackTitle'
+  | 'speedButton'
+  | 'ccButton'
+  | 'pipButton'
+  | 'fullscreenButton';
+
+export interface SlotStyleProps {
+  className?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+export type MPlayerClassNames = Partial<Record<MPlayerSlot, string>>;
+export type MPlayerSlotProps = Partial<Record<MPlayerSlot, SlotStyleProps>>;
+export type MPlayerTokens = Record<string, string>;
 
 export interface SourceItem {
   src: string;
@@ -89,24 +125,37 @@ export interface SourceAdapter {
   getCurrentQuality?(): string | number | null;
 }
 
-export interface SkinRenderContext {
+export interface ThemeRenderContext {
   mediaType: MediaType;
   mediaEl: HTMLMediaElement;
   player: IMPlayer;
 }
 
-export interface SkinMountContext {
+export interface ThemeMountContext {
   container: HTMLElement;
   mediaType: MediaType;
   player: IMPlayer;
 }
 
-export interface SkinDefinition {
-  name: string;
-  className?: string;
-  render(ctx: SkinRenderContext): HTMLElement;
-  mount?(ctx: SkinMountContext): void | (() => void);
+export interface ThemeDefinition {
+  readonly name: string;
+  /** Inherit markup & base styles from 'basic', 'minimal', or 'none' (clean unstyled slots). Defaults to 'none' when render() is omitted. */
+  readonly extends?: BuiltInThemeName;
+  /** Optional class added to root container */
+  readonly className?: string;
+  /** Default CSS custom property (--mp-*) tokens */
+  readonly tokens?: MPlayerTokens;
+  /** Slot classNames (Tailwind, Panda CSS, CSS Modules, Vanilla Extract, Emotion) */
+  readonly classNames?: MPlayerClassNames;
+  /** Slot props with className & style (StyleX, MUI, inline styles) */
+  readonly slotProps?: MPlayerSlotProps;
+  /** Optional custom DOM renderer using data-mp-* slots */
+  render?(ctx: ThemeRenderContext): HTMLElement;
+  /** Optional lifecycle hook; return a cleanup function if needed */
+  mount?(ctx: ThemeMountContext): void | (() => void);
 }
+
+export type ThemeInput = BuiltInThemeName | (string & {}) | ThemeDefinition;
 
 export interface MPlayerEventMap {
   // Native HTMLMediaElement events
@@ -146,7 +195,7 @@ export interface MPlayerEventMap {
   subtitlechange: { track: SubtitleTrack | null; index: number };
   qualitieschange: { qualities: QualityLevel[] };
   qualitychange: { quality: QualityLevel | null; id: string | number };
-  skinchange: { skin: string };
+  themechange: { theme: string };
   resize: { width: number; height: number; tier: SizeTier };
   contextmenu: { event: MouseEvent };
 }
@@ -157,7 +206,19 @@ export type MPlayerEventHandler<K extends MPlayerEventName> = (
 ) => void;
 
 export interface MPlayerOptions {
-  skin?: string | SkinDefinition;
+  /** Built-in theme ('basic' | 'minimal' | 'none') or custom/3rd-party ThemeDefinition from defineTheme() */
+  theme?: ThemeInput;
+  /** CSS design token overrides (--mp-*) */
+  tokens?: MPlayerTokens;
+  /** Per-slot className overrides (Tailwind, Panda CSS, CSS Modules, Vanilla Extract, Emotion) */
+  classNames?: MPlayerClassNames;
+  /** Per-slot { className, style } overrides (StyleX, inline styles, MUI) */
+  slotProps?: MPlayerSlotProps;
+  /**
+   * Bind directly to an existing container element (used by Headless React Primitives).
+   * When provided, MPlayer does not wrap or replace DOM nodes — it wires slots inside this container.
+   */
+  container?: HTMLElement;
   flexible?: boolean;
   aspectRatio?: string;
   width?: string | number;
@@ -185,7 +246,6 @@ export interface MPlayerOptions {
   mediaSession?: boolean | MediaMetadataConfig;
   adapters?: SourceAdapter[];
   controlsHideDelay?: number;
-  theme?: Record<string, string>;
   events?: Partial<{ [K in MPlayerEventName]: MPlayerEventHandler<K> }>;
 }
 
@@ -220,8 +280,10 @@ export interface IMPlayer {
   enterPiP(): Promise<void>;
   exitPiP(): Promise<void>;
   togglePiP(): Promise<void>;
-  setSkin(skin: string | SkinDefinition): this;
-  setTheme(tokens: Record<string, string>): this;
+  setTheme(theme: ThemeInput): this;
+  setTokens(tokens: MPlayerTokens): this;
+  setClassNames(classNames: MPlayerClassNames): this;
+  setSlotProps(slotProps: MPlayerSlotProps): this;
   setSource(source: string | SourceItem[], metadata?: MediaMetadataConfig): Promise<void>;
   // Subtitles
   getSubtitles(): SubtitleTrack[];

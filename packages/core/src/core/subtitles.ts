@@ -7,6 +7,7 @@ export class SubtitleManager {
   private lastActiveIndex = 0;
   private cueCache = new Map<number, VttCue[]>();
   private trackElements: HTMLTrackElement[] = [];
+  private abortController: AbortController | null = null;
 
   getTracks(): SubtitleTrack[] {
     return this.tracks.slice();
@@ -56,9 +57,15 @@ export class SubtitleManager {
 
     // Disable native rendering so custom styled subtitle overlay renders cleanly
     this.syncNativeTracksHidden(media);
-    media.textTracks?.addEventListener?.('addtrack', () => {
-      this.syncNativeTracksHidden(media);
-    });
+    this.abortController?.abort();
+    this.abortController = new AbortController();
+    media.textTracks?.addEventListener?.(
+      'addtrack',
+      () => {
+        this.syncNativeTracksHidden(media);
+      },
+      { signal: this.abortController.signal },
+    );
 
     const defaultIdx = this.tracks.findIndex((t) => t.default);
     if (defaultIdx >= 0) {
@@ -111,6 +118,8 @@ export class SubtitleManager {
   }
 
   clear(media: HTMLMediaElement): void {
+    this.abortController?.abort();
+    this.abortController = null;
     for (const el of this.trackElements) {
       el.remove();
     }

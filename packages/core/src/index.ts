@@ -1,8 +1,9 @@
 export { MPlayer } from './player';
-export { registerSkin, getSkin, listSkins } from './skins/registry';
-export { basicSkin } from './skins/basic';
-export { minimalSkin } from './skins/minimal';
-export { ICONS } from './skins/icons';
+export { defineTheme, registerTheme, getTheme, listThemes } from './themes/registry';
+export { basicTheme } from './themes/basic';
+export { minimalTheme } from './themes/minimal';
+export { noneTheme, renderBaseMarkup } from './themes/none';
+export { ICONS } from './themes/icons';
 export {
   NativeAdapter,
   createHlsAdapter,
@@ -14,29 +15,42 @@ export {
   type DashJsLike,
   type DashPlayerLike,
 } from './adapters';
-export { parseVtt, parseVttChapters, parseVttThumbnails, parseVttTimestamp, type VttCue } from './core/vtt';
+export {
+  parseVtt,
+  parseVttChapters,
+  parseVttThumbnails,
+  parseVttTimestamp,
+  type VttCue,
+} from './core/vtt';
 export { formatTime } from './util';
 export type {
+  BuiltInThemeName,
   ChapterItem,
   ContextMenuItem,
   IMPlayer,
   KeyboardConfig,
   MediaMetadataConfig,
   MediaType,
+  MPlayerClassNames,
   MPlayerEventHandler,
   MPlayerEventMap,
   MPlayerEventName,
   MPlayerOptions,
+  MPlayerSlot,
+  MPlayerSlotProps,
+  MPlayerTokens,
   PlaylistItem,
   QualityLevel,
   RepeatMode,
   SizeTier,
-  SkinDefinition,
-  SkinMountContext,
-  SkinRenderContext,
+  SlotStyleProps,
   SourceAdapter,
   SourceItem,
   SubtitleTrack,
+  ThemeDefinition,
+  ThemeInput,
+  ThemeMountContext,
+  ThemeRenderContext,
   ThumbnailCue,
   ThumbnailResolver,
 } from './types';

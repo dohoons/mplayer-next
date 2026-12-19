@@ -1,9 +1,11 @@
-import type { SkinDefinition, SkinRenderContext } from '../../types';
+import type { ThemeDefinition, ThemeRenderContext } from '../../types';
 import { ICONS } from '../icons';
+import { defineTheme } from '../registry';
 
-function renderMinimal({ mediaType }: SkinRenderContext): HTMLElement {
+function renderMinimal({ mediaType }: ThemeRenderContext): HTMLElement {
   const root = document.createElement('div');
-  root.className = `mp-root mp-skin-minimal mp-is-${mediaType}`;
+  root.className = `mp-root mp-theme-minimal mp-is-${mediaType}`;
+  root.setAttribute('data-mp-root', '');
   root.setAttribute('tabindex', '0');
   root.setAttribute('role', 'region');
   root.setAttribute('aria-label', mediaType === 'video' ? 'Video player' : 'Audio player');
@@ -44,7 +46,7 @@ function renderMinimal({ mediaType }: SkinRenderContext): HTMLElement {
           </div>
         </div>
       </div>
-      <div class="mp-time">
+      <div class="mp-time" data-mp-time>
         <span class="mp-time-current" data-mp-time-current>00:00</span>
         <span class="mp-time-sep">/</span>
         <span class="mp-time-duration" data-mp-time-duration>00:00</span>
@@ -74,8 +76,8 @@ function renderMinimal({ mediaType }: SkinRenderContext): HTMLElement {
   return root;
 }
 
-export const minimalSkin: SkinDefinition = {
+export const minimalTheme: ThemeDefinition = defineTheme({
   name: 'minimal',
-  className: 'mp-skin-minimal',
+  className: 'mp-theme-minimal',
   render: renderMinimal,
-};
+});
