@@ -5,7 +5,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6.svg)](https://www.typescriptlang.org/)
 [![zero-dependency](https://img.shields.io/badge/core%20deps-0-10b981.svg)](#packages)
 
-Modern, **zero-dependency**, skinnable HTML5 `<video>` & `<audio>` player written in TypeScript — featuring CSS Container Queries, hot-swappable skins, WebVTT subtitles/chapters/sprite thumbnails, playlists, streaming adapters (HLS/DASH), and an official React wrapper.
+A **lightweight, customizable web media player** for HTML5 `<video>` and `<audio>` written in TypeScript — featuring zero core dependencies, `@layer mplayer` CSS isolation, shareable themes (`defineTheme`), universal styling hooks (`tokens`, `classNames`, `slotProps`, `data-*` states) for Tailwind / Panda CSS / StyleX / Emotion / MUI, headless React primitives (`<MPlayer.Root>`), WebVTT subtitles/chapters/sprite thumbnails, playlists, and pluggable HLS/DASH adapters.
 
 **[Live Playground & Docs →](https://dohoons.github.io/mplayer-next/)**
 
@@ -13,13 +13,14 @@ Modern, **zero-dependency**, skinnable HTML5 `<video>` & `<audio>` player writte
 
 ## Features
 
-- **Zero-Dependency Core (~17 kB gzip)** — Wraps native `<video>` and `<audio>` with a unified API, `AbortController`-managed listeners, and clean DOM restoration on `destroy()`.
-- **Modern Skin & Token System** — Built-in `basic` and `minimal` skins powered by CSS Custom Properties (`--mp-*`) and CSS Container Queries (`@container`). Hot-swap skins at runtime or author your own via `registerSkin()`.
+- **Zero-Dependency Core (~19 kB gzip)** — Wraps native `<video>` and `<audio>` with a unified API, `AbortController`-managed listeners, and clean DOM restoration on `destroy()`.
+- **Modern Theme Architecture (`defineTheme`)** — Built-in `basic`, `minimal`, and `none` (headless) themes. Author custom themes or import community themes directly (`theme={oceanTheme}`) with optional inheritance (`extends: 'basic' | 'minimal' | 'none'`).
+- **Works with Any CSS System** — Built-in CSS lives in `@layer mplayer` with inbound reset/isolation so host global styles never break the player, while Tailwind, Panda CSS, StyleX (`slotProps`), Emotion, MUI, CSS Modules, or plain CSS override cleanly without `!important`.
+- **Headless React Primitives (`<MPlayer.Root>`)** — Compose your own JSX controls (`<MPlayer.Controls>`, `<MPlayer.PlayButton>`, `<MPlayer.SeekSlider>`, etc.) styled with `styled()`, Tailwind, or StyleX while keeping full keyboard, ARIA, pointer slider, and media wiring.
 - **WebVTT Built-in** — Styled custom subtitle overlay with multi-track switching, progress-bar chapter markers, and `xywh` sprite thumbnail seek previews.
 - **Playlist & Playback Controls** — Multi-track queue, `none | one | all` repeat modes, shuffle, playback speed control, custom right-click context menu, and focus-scoped keyboard shortcuts.
-- **Modern Web APIs** — Picture-in-Picture, Media Session API (OS controls & metadata), Fullscreen API with iOS/CSS fallbacks, ARIA roles/labels, and Pointer Events sliders.
+- **Modern Web APIs** — Picture-in-Picture, Media Session API (OS controls & metadata), Fullscreen API with iOS/CSS fallbacks, ARIA roles/labels, CSS Container Queries (`@container`), and Pointer Events sliders.
 - **Pluggable Streaming Adapters** — Keep the core lightweight while adding HLS (Safari native + `hls.js`) or MPEG-DASH (`dash.js`) with unified ABR quality switching.
-- **React 18/19 Wrapper** — Declarative `<MPlayer />` component and `useMPlayer` hook, fully safe under React `StrictMode`.
 
 ---
 
@@ -27,9 +28,9 @@ Modern, **zero-dependency**, skinnable HTML5 `<video>` & `<audio>` player writte
 
 | Package | Path | Description |
 | --- | --- | --- |
-| [`@dohoons/mplayer`](./packages/core) | `packages/core` | Zero-dependency Vanilla TypeScript core, built-in skins (`basic`, `minimal`), and HLS/DASH adapters (ESM, CJS, UMD) |
-| [`@dohoons/mplayer-react`](./packages/react) | `packages/react` | React 18/19 `<MPlayer />` component and `useMPlayer` hook |
-| `mplayer-playground` | `apps/playground` | Interactive landing page, skin showcase, and API docs (Vite) |
+| [`@dohoons/mplayer`](./packages/core) | `packages/core` | Zero-dependency Vanilla TypeScript core, built-in themes (`basic`, `minimal`, `none`), `defineTheme()`, and HLS/DASH adapters (ESM, CJS, UMD) |
+| [`@dohoons/mplayer-react`](./packages/react) | `packages/react` | React 18/19 `<MPlayer />` component, `useMPlayer` hook, and Headless Composable Primitives (`<MPlayer.Root>`) |
+| `mplayer-playground` | `apps/playground` | Interactive landing page, theme showcase, and API docs (Vite) |
 
 ---
 
@@ -70,10 +71,11 @@ bun add @dohoons/mplayer @dohoons/mplayer-react
 
 ```ts
 import { MPlayer } from '@dohoons/mplayer';
-import '@dohoons/mplayer/styles.css'; // or '@dohoons/mplayer/skins/basic.css'
+import '@dohoons/mplayer/styles.css'; // wrapped in @layer mplayer
 
 const player = new MPlayer('#my-video', {
-  skin: 'basic', // 'basic' | 'minimal' | custom SkinDefinition
+  theme: 'basic', // 'basic' | 'minimal' | 'none' | ThemeDefinition
+  tokens: { accent: '#0284c7', radius: '16px' },
   aspectRatio: '16 / 9',
   volume: 0.8,
   subtitles: [
@@ -103,11 +105,11 @@ export function VideoSection() {
     <MPlayer
       ref={playerRef}
       type="video"
-      skin="minimal"
+      theme="minimal"
       src="/video.mp4"
       poster="/poster.png"
       aspectRatio="16 / 9"
-      theme={{ accent: '#ef4444' }}
+      tokens={{ accent: '#ef4444' }}
       onPlay={() => console.log('Playing')}
       onChapterChange={({ chapter }) => console.log(chapter?.title)}
     />
@@ -117,11 +119,11 @@ export function VideoSection() {
 
 ### Audio Player
 
-Both `<video>` and `<audio>` share the exact same API and skins:
+Both `<video>` and `<audio>` share the exact same API and themes:
 
 ```ts
 const audio = new MPlayer('#my-audio', {
-  skin: 'basic',
+  theme: 'basic',
   src: '/track.mp3',
   mediaSession: { title: 'Episode 01', artist: 'Podcast' },
 });
@@ -129,57 +131,94 @@ const audio = new MPlayer('#my-audio', {
 
 ---
 
-## Skins & Theming
+## Themes & Styling Architecture
 
-### CSS Import Options
+### 1. CSS Import Options (`@layer mplayer`)
+
+All built-in CSS is wrapped in `@layer mplayer` with inbound style isolation, so host global resets never break built-in controls and user utility/component styles override cleanly without `!important`:
 
 ```ts
-import '@dohoons/mplayer/styles.css';        // base + basic + minimal
-import '@dohoons/mplayer/skins/basic.css';   // base + basic only
-import '@dohoons/mplayer/skins/minimal.css'; // base + minimal only
-import '@dohoons/mplayer/skins/base.css';    // base tokens & layout only (for custom skins)
+import '@dohoons/mplayer/styles.css';          // base + basic + minimal
+import '@dohoons/mplayer/themes/basic.css';    // base + basic only
+import '@dohoons/mplayer/themes/minimal.css';  // base + minimal only
+import '@dohoons/mplayer/themes/base.css';     // minimal layout/isolation only (for custom themes)
+// Or import NO CSS at all with theme: 'none'
 ```
 
-### CSS Variables (`--mp-*`)
+### 2. Shareable Custom Themes (`defineTheme`)
 
-Override tokens via CSS or at runtime with `player.setTheme()`:
-
-```ts
-player.setTheme({
-  accent: '#06b6d4',
-  'accent-glow': 'rgba(6, 182, 212, 0.35)',
-  radius: '14px',
-});
-```
-
-### Custom Skins (`registerSkin`)
-
-Any skin that includes standard `data-mp-*` slot attributes gets all playback controls, ARIA states, sliders, chapter markers, hover previews, and subtitles wired automatically:
+Create portable themes as plain TypeScript objects — either extending a built-in theme with zero HTML, or rendering custom DOM — and share or publish them as packages:
 
 ```ts
-import { MPlayer, ICONS, registerSkin } from '@dohoons/mplayer';
+import { MPlayer, defineTheme } from '@dohoons/mplayer';
 
-registerSkin({
-  name: 'compact',
-  render({ mediaType }) {
-    const root = document.createElement('div');
-    root.className = `mp-root mp-is-${mediaType}`;
-    root.setAttribute('tabindex', '0');
-    root.innerHTML = `
-      <div class="mp-media" data-mp-media></div>
-      <div class="mp-controls" data-mp-controls>
-        <button type="button" class="mp-btn" data-mp-play>${ICONS.play}</button>
-        <div class="mp-slider" data-mp-progress>
-          <div class="mp-slider-rail"><div class="mp-slider-fill" data-mp-slider-fill></div></div>
-        </div>
-        <span class="mp-time-current" data-mp-time-current>00:00</span>
-      </div>
-    `;
-    return root;
+export const oceanTheme = defineTheme({
+  name: 'ocean-glass',
+  extends: 'minimal',
+  tokens: {
+    accent: '#0284c7',
+    'accent-glow': 'rgba(2, 132, 199, 0.35)',
+    radius: '18px',
+  },
+  classNames: {
+    controls: 'backdrop-blur-xl bg-slate-950/75 rounded-2xl',
+    playButton: 'hover:scale-105 transition-transform',
   },
 });
 
-const player = new MPlayer('#video', { skin: 'compact' });
+const player = new MPlayer('#my-video', { theme: oceanTheme });
+```
+
+### 3. Tailwind / Panda / StyleX / Emotion / MUI Integration
+
+Use `theme: 'none'` (headless markup, zero theme CSS) with `classNames` or `slotProps`, targeting semantic `data-*` state attributes (`data-playing`, `data-paused`, `data-muted`, `data-buffering`, `data-fullscreen`, `data-active`, `data-size="compact|medium|wide"`):
+
+```tsx
+// Tailwind / Panda CSS / CSS Modules / Emotion css()
+<MPlayer
+  theme="none"
+  src="/video.mp4"
+  classNames={{
+    root: 'group relative overflow-hidden rounded-2xl bg-black',
+    controls: 'absolute inset-x-3 bottom-3 flex items-center gap-3 rounded-xl bg-black/75 p-3 backdrop-blur',
+    playButton: 'size-9 rounded-full bg-white text-black group-data-[playing]:bg-sky-500',
+  }}
+/>
+
+// StyleX (pass { className, style } via slotProps)
+<MPlayer
+  theme="none"
+  src="/video.mp4"
+  slotProps={{
+    root: stylex.props(styles.root),
+    controls: stylex.props(styles.controls),
+    playButton: stylex.props(styles.playButton),
+  }}
+/>
+```
+
+### 4. Headless React Primitives (`<MPlayer.Root>`)
+
+For full JSX control (ideal for MUI `styled()`, Emotion, Tailwind, or StyleX):
+
+```tsx
+import { MPlayer } from '@dohoons/mplayer-react';
+
+export function CustomPlayer() {
+  return (
+    <MPlayer.Root src="/video.mp4" poster="/poster.png" className="relative rounded-2xl bg-black">
+      <MPlayer.Video className="w-full block" />
+      <MPlayer.Controls className="absolute inset-x-3 bottom-3 flex items-center gap-3 rounded-xl bg-black/70 p-3">
+        <MPlayer.PlayButton className="px-3 py-1.5 rounded-lg bg-white text-black">
+          {({ playing }) => (playing ? 'Pause' : 'Play')}
+        </MPlayer.PlayButton>
+        <MPlayer.SeekSlider className="flex-1 h-2 bg-white/25 rounded-full" />
+        <MPlayer.Time className="text-xs font-mono text-white" />
+        <MPlayer.FullscreenButton className="text-white">Fullscreen</MPlayer.FullscreenButton>
+      </MPlayer.Controls>
+    </MPlayer.Root>
+  );
+}
 ```
 
 ---
@@ -210,8 +249,10 @@ player.on('qualitieschange', ({ qualities }) => {
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `skin` | `string \| SkinDefinition` | `'basic'` | Built-in skin (`'basic'`, `'minimal'`) or custom skin |
-| `theme` | `Record<string, string>` | `undefined` | `--mp-*` CSS custom property overrides |
+| `theme` | `'basic' \| 'minimal' \| 'none' \| string \| ThemeDefinition` | `'basic'` | Built-in theme, headless `'none'`, registered name, or `defineTheme()` object |
+| `tokens` | `Record<string, string>` | `undefined` | `--mp-*` CSS custom property overrides |
+| `classNames` | `Partial<Record<MPlayerSlot, string>>` | `undefined` | Custom CSS classes per semantic slot (Tailwind, Panda, CSS Modules, Emotion) |
+| `slotProps` | `Partial<Record<MPlayerSlot, { className?, style? }>>` | `undefined` | Custom `{ className, style }` per slot (StyleX `stylex.props()`, MUI, inline styles) |
 | `src` | `string \| SourceItem[]` | `undefined` | Media URL or multi-source list |
 | `poster` | `string` | `undefined` | Poster image URL (video) |
 | `aspectRatio` | `string` | `undefined` | CSS aspect ratio (e.g. `'16 / 9'`) |
