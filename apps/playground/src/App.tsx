@@ -86,7 +86,7 @@ export function App() {
   const playerRef = useRef<MPlayerHandle>(null);
   const vanillaVideoRef = useRef<HTMLVideoElement | null>(null);
 
-  const [skin, setSkin] = useState<'basic' | 'minimal' | 'studio-tape'>('minimal');
+  const [skin, setSkin] = useState<'basic' | 'minimal' | 'studio-tape'>('basic');
   const [accentIdx, setAccentIdx] = useState(0);
   const [containerWidthPct, setContainerWidthPct] = useState(100);
   const [chapters, setChapters] = useState<ChapterItem[]>([]);
@@ -116,7 +116,7 @@ export function App() {
     const el = vanillaVideoRef.current;
     if (!el) return;
     const instance = new VanillaMPlayer(el, {
-      skin: 'basic',
+      skin: 'minimal',
       aspectRatio: '16 / 9',
       poster: './media/big-buck-bunny_poster.png',
       src: './media/VfE_html5.mp4',
@@ -196,17 +196,18 @@ export function App() {
         <header className="cg-hero">
           <div className="cg-hero-pill">
             <span className="cg-pulse" />
-            HTML5 Video &amp; Audio Player · Zero Deps · 17 kB gzip
+            v1.0 · TypeScript · Zero Dependencies · 17 kB gzip
           </div>
 
           <h1>
-            Media playback, <span className="cg-gradient-text">beautifully skinnable.</span>
+            Lightweight, Customizable
+            <br />
+            <span className="cg-gradient-text">Web Media Player</span>
           </h1>
 
           <p className="cg-subtitle">
-            Drop-in TypeScript player for <code>&lt;video&gt;</code> and <code>&lt;audio&gt;</code>{' '}
-            with live-swappable skins, WebVTT subtitles &amp; chapters, HLS/DASH adapters, and a
-            React 18/19 wrapper.
+            Wraps native <code>&lt;video&gt;</code> and <code>&lt;audio&gt;</code> with zero
+            dependencies, swappable skins, and modern playback features — for Vanilla TS and React.
           </p>
 
           {/* Floating Glass Install Bar */}
@@ -248,7 +249,7 @@ export function App() {
               <div className="cg-dock-group">
                 <span className="cg-dock-label">Skin</span>
                 <div className="cg-skin-pills">
-                  {(['minimal', 'basic', 'studio-tape'] as const).map((name) => (
+                  {(['basic', 'minimal', 'studio-tape'] as const).map((name) => (
                     <button
                       key={name}
                       type="button"
