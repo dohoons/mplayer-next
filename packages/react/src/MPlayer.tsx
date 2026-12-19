@@ -12,9 +12,29 @@ import {
   useRef,
   type CSSProperties,
 } from 'react';
+import {
+  MPlayerAudio,
+  MPlayerChapterLabel,
+  MPlayerControls,
+  MPlayerFullscreenButton,
+  MPlayerMuteButton,
+  MPlayerNextButton,
+  MPlayerPiPButton,
+  MPlayerPlayButton,
+  MPlayerPoster,
+  MPlayerPrevButton,
+  MPlayerRoot,
+  MPlayerSeekSlider,
+  MPlayerSpeedButton,
+  MPlayerSubtitles,
+  MPlayerSubtitlesButton,
+  MPlayerTime,
+  MPlayerVideo,
+  MPlayerVolumeSlider,
+} from './primitives';
 import { useMPlayer } from './useMPlayer';
 
-export interface MPlayerProps extends Omit<MPlayerOptions, 'events'> {
+export interface MPlayerProps extends Omit<MPlayerOptions, 'events' | 'container'> {
   type?: MediaType;
   className?: string;
   style?: CSSProperties;
@@ -35,7 +55,7 @@ export interface MPlayerProps extends Omit<MPlayerOptions, 'events'> {
   onSubtitleChange?: (payload: MPlayerEventMap['subtitlechange']) => void;
   onQualityChange?: (payload: MPlayerEventMap['qualitychange']) => void;
   onQualitiesChange?: (payload: MPlayerEventMap['qualitieschange']) => void;
-  onSkinChange?: (payload: MPlayerEventMap['skinchange']) => void;
+  onThemeChange?: (payload: MPlayerEventMap['themechange']) => void;
   onResize?: (payload: MPlayerEventMap['resize']) => void;
 }
 
@@ -50,7 +70,7 @@ export interface MPlayerHandle {
   playTrack: (index: number) => Promise<void>;
 }
 
-export const MPlayer = forwardRef<MPlayerHandle, MPlayerProps>(function MPlayer(props, ref) {
+const MPlayerBase = forwardRef<MPlayerHandle, MPlayerProps>(function MPlayer(props, ref) {
   const {
     type = 'video',
     className,
@@ -72,7 +92,7 @@ export const MPlayer = forwardRef<MPlayerHandle, MPlayerProps>(function MPlayer(
     onSubtitleChange,
     onQualityChange,
     onQualitiesChange,
-    onSkinChange,
+    onThemeChange,
     onResize,
     ...options
   } = props;
@@ -96,7 +116,7 @@ export const MPlayer = forwardRef<MPlayerHandle, MPlayerProps>(function MPlayer(
       subtitlechange: onSubtitleChange,
       qualitychange: onQualityChange,
       qualitieschange: onQualitiesChange,
-      skinchange: onSkinChange,
+      themechange: onThemeChange,
       resize: onResize,
     }),
     [
@@ -117,7 +137,7 @@ export const MPlayer = forwardRef<MPlayerHandle, MPlayerProps>(function MPlayer(
       onSubtitleChange,
       onQualityChange,
       onQualitiesChange,
-      onSkinChange,
+      onThemeChange,
       onResize,
     ],
   );
@@ -127,14 +147,11 @@ export const MPlayer = forwardRef<MPlayerHandle, MPlayerProps>(function MPlayer(
     events,
   });
 
-  // React to dynamic `src` changes after initial mount
-  const isFirstSrc = useRef(true);
+  const lastSrcRef = useRef(options.src);
   useEffect(() => {
-    if (isFirstSrc.current) {
-      isFirstSrc.current = false;
-      return;
-    }
-    if (player && !player.isDestroyed && options.src) {
+    if (!player || player.isDestroyed) return;
+    if (options.src && options.src !== lastSrcRef.current) {
+      lastSrcRef.current = options.src;
       void player.setSource(options.src);
     }
   }, [player, options.src]);
@@ -179,4 +196,25 @@ export const MPlayer = forwardRef<MPlayerHandle, MPlayerProps>(function MPlayer(
       )}
     </div>
   );
+});
+
+export const MPlayer = Object.assign(MPlayerBase, {
+  Root: MPlayerRoot,
+  Video: MPlayerVideo,
+  Audio: MPlayerAudio,
+  Poster: MPlayerPoster,
+  Subtitles: MPlayerSubtitles,
+  Controls: MPlayerControls,
+  PlayButton: MPlayerPlayButton,
+  PrevButton: MPlayerPrevButton,
+  NextButton: MPlayerNextButton,
+  MuteButton: MPlayerMuteButton,
+  FullscreenButton: MPlayerFullscreenButton,
+  PiPButton: MPlayerPiPButton,
+  SpeedButton: MPlayerSpeedButton,
+  SubtitlesButton: MPlayerSubtitlesButton,
+  SeekSlider: MPlayerSeekSlider,
+  VolumeSlider: MPlayerVolumeSlider,
+  Time: MPlayerTime,
+  ChapterLabel: MPlayerChapterLabel,
 });

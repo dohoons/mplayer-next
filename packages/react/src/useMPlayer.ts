@@ -12,6 +12,47 @@ export interface UseMPlayerResult<T extends HTMLMediaElement = HTMLVideoElement>
   isReady: boolean;
 }
 
+const ALL_EVENTS: MPlayerEventName[] = [
+  'abort',
+  'canplay',
+  'canplaythrough',
+  'durationchange',
+  'emptied',
+  'ended',
+  'error',
+  'loadeddata',
+  'loadedmetadata',
+  'loadstart',
+  'pause',
+  'play',
+  'playing',
+  'progress',
+  'ratechange',
+  'seeked',
+  'seeking',
+  'stalled',
+  'suspend',
+  'timeupdate',
+  'volumechange',
+  'waiting',
+  'ready',
+  'destroy',
+  'fullscreenchange',
+  'pipchange',
+  'chapterchange',
+  'chaptersloaded',
+  'trackchange',
+  'playlistchange',
+  'repeatmodechange',
+  'shufflechange',
+  'subtitlechange',
+  'qualitieschange',
+  'qualitychange',
+  'themechange',
+  'resize',
+  'contextmenu',
+];
+
 export function useMPlayer<T extends HTMLMediaElement = HTMLVideoElement>(
   options: MPlayerOptions = {},
 ): UseMPlayerResult<T> {
@@ -19,7 +60,6 @@ export function useMPlayer<T extends HTMLMediaElement = HTMLVideoElement>(
   const [player, setPlayer] = useState<CoreMPlayer | null>(null);
   const [isReady, setIsReady] = useState(false);
 
-  // Keep latest event handlers in a ref so updates never remount the player
   const eventsRef = useRef(options.events);
   eventsRef.current = options.events;
 
@@ -32,7 +72,6 @@ export function useMPlayer<T extends HTMLMediaElement = HTMLVideoElement>(
     const { events: _ignored, ...rest } = initialOptionsRef.current;
     const instance = new CoreMPlayer(el, rest);
 
-    // Bridge all events dynamically through eventsRef
     const unsubs: Array<() => void> = [];
     const bridgeEvent = <K extends MPlayerEventName>(name: K) => {
       unsubs.push(
@@ -45,47 +84,7 @@ export function useMPlayer<T extends HTMLMediaElement = HTMLVideoElement>(
       );
     };
 
-    const allEvents: MPlayerEventName[] = [
-      'abort',
-      'canplay',
-      'canplaythrough',
-      'durationchange',
-      'emptied',
-      'ended',
-      'error',
-      'loadeddata',
-      'loadedmetadata',
-      'loadstart',
-      'pause',
-      'play',
-      'playing',
-      'progress',
-      'ratechange',
-      'seeked',
-      'seeking',
-      'stalled',
-      'suspend',
-      'timeupdate',
-      'volumechange',
-      'waiting',
-      'ready',
-      'destroy',
-      'fullscreenchange',
-      'pipchange',
-      'chapterchange',
-      'chaptersloaded',
-      'trackchange',
-      'playlistchange',
-      'repeatmodechange',
-      'shufflechange',
-      'subtitlechange',
-      'qualitieschange',
-      'qualitychange',
-      'skinchange',
-      'resize',
-      'contextmenu',
-    ];
-    for (const evt of allEvents) {
+    for (const evt of ALL_EVENTS) {
       bridgeEvent(evt);
     }
 
@@ -101,22 +100,36 @@ export function useMPlayer<T extends HTMLMediaElement = HTMLVideoElement>(
     };
   }, []);
 
-  // Reactive prop syncing without destroying the media element (skip initial mount value)
-  const mountedSkinRef = useRef<typeof options.skin>(options.skin);
+  // Reactive theme hot-swap (skip initial mount value)
+  const mountedThemeRef = useRef<typeof options.theme>(options.theme);
   useEffect(() => {
     if (!player || player.isDestroyed) return;
-    if (options.skin && options.skin !== mountedSkinRef.current) {
-      mountedSkinRef.current = options.skin;
-      player.setSkin(options.skin);
-    }
-  }, [player, options.skin]);
-
-  useEffect(() => {
-    if (!player || player.isDestroyed) return;
-    if (options.theme) {
+    if (options.theme !== undefined && options.theme !== mountedThemeRef.current) {
+      mountedThemeRef.current = options.theme;
       player.setTheme(options.theme);
     }
   }, [player, options.theme]);
+
+  useEffect(() => {
+    if (!player || player.isDestroyed) return;
+    if (options.tokens) {
+      player.setTokens(options.tokens);
+    }
+  }, [player, options.tokens]);
+
+  useEffect(() => {
+    if (!player || player.isDestroyed) return;
+    if (options.classNames) {
+      player.setClassNames(options.classNames);
+    }
+  }, [player, options.classNames]);
+
+  useEffect(() => {
+    if (!player || player.isDestroyed) return;
+    if (options.slotProps) {
+      player.setSlotProps(options.slotProps);
+    }
+  }, [player, options.slotProps]);
 
   useEffect(() => {
     if (!player || player.isDestroyed) return;
