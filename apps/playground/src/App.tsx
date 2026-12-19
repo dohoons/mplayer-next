@@ -5,12 +5,15 @@ import {
   type PlaylistItem,
   type RepeatMode,
   type SizeTier,
+  type ThemeInput,
   type ThumbnailCue,
 } from '@dohoons/mplayer';
 import { MPlayer, type MPlayerHandle } from '@dohoons/mplayer-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ApiReference } from './components/ApiReference';
 import { CodeTabs } from './components/CodeTabs';
+import { DocsShell } from './components/DocsShell';
+import { TopNav } from './components/TopNav';
+import { oceanGlassTheme, studioTapeTheme } from './custom-themes';
 import { FEATURES, HERO_STATS } from './data/docs';
 
 const PLAYLIST: PlaylistItem[] = [
@@ -56,6 +59,13 @@ const PLAYLIST: PlaylistItem[] = [
   },
 ];
 
+const THEME_PRESETS: Array<{ id: string; label: string; value: ThemeInput }> = [
+  { id: 'basic', label: 'basic', value: 'basic' },
+  { id: 'minimal', label: 'minimal', value: 'minimal' },
+  { id: 'ocean-glass', label: 'ocean-glass', value: oceanGlassTheme },
+  { id: 'studio-tape', label: 'studio-tape', value: studioTapeTheme },
+];
+
 const ACCENTS = [
   { name: 'Cobalt', hex: '#2563eb', glow: 'rgba(37, 99, 235, 0.4)' },
   { name: 'Coral', hex: '#f43f5e', glow: 'rgba(244, 63, 94, 0.4)' },
@@ -82,11 +92,144 @@ interface LogEntry {
 
 let globalLogId = 0;
 
+const FEATURE_DOC_LINKS: Record<string, string> = {
+  THEMES: 'themes',
+  'ANY CSS': 'css-frameworks',
+  PRIMITIVES: 'react-primitives',
+  WEBVTT: 'webvtt',
+  STREAMING: 'streaming',
+  CORE: 'getting-started',
+};
+
+const DOC_DIRECTORY_CARDS = [
+  {
+    badge: 'START',
+    title: 'Getting Started',
+    slug: 'getting-started',
+    desc: 'Package installation, @layer CSS bundle options, and Vanilla / React quick start.',
+    links: [
+      { label: 'Installation & CSS', slug: 'getting-started' },
+      { label: 'Keyboard & Context Menu', slug: 'keyboard-and-context-menu' },
+    ],
+  },
+  {
+    badge: 'THEMES',
+    title: 'Themes & defineTheme()',
+    slug: 'themes',
+    desc: 'Built-in themes, zero-HTML theme authoring, custom layouts, and 3rd-party packages.',
+    links: [
+      { label: 'Theme System Guide', slug: 'themes' },
+      { label: 'Slots, Tokens & data-*', slug: 'slots-and-tokens' },
+    ],
+  },
+  {
+    badge: 'CSS SYSTEMS',
+    title: 'Tailwind, StyleX, Emotion & MUI',
+    slug: 'css-frameworks',
+    desc: 'Copy-paste integration recipes for utility, zero-runtime, and CSS-in-JS systems.',
+    links: [
+      { label: 'Framework Recipes', slug: 'css-frameworks' },
+      { label: 'All 24 Semantic Slots', slug: 'slots-and-tokens' },
+    ],
+  },
+  {
+    badge: 'GUIDES',
+    title: 'WebVTT, Playlists & Streaming',
+    slug: 'webvtt',
+    desc: 'Real .vtt subtitle/chapter/xywh sprite formats, Media Session API, HLS & DASH.',
+    links: [
+      { label: 'Subtitles & Chapters', slug: 'webvtt' },
+      { label: 'Playlists & Media Session', slug: 'playlists-and-media-session' },
+      { label: 'HLS / DASH Adapters', slug: 'streaming' },
+    ],
+  },
+  {
+    badge: 'REACT',
+    title: 'React & Headless Primitives',
+    slug: 'react-component',
+    desc: '<MPlayer /> props, MPlayerHandle ref, useMPlayer() hook, and all 18 <MPlayer.*> primitives.',
+    links: [
+      { label: '<MPlayer /> & Hook', slug: 'react-component' },
+      { label: 'Headless Primitives', slug: 'react-primitives' },
+    ],
+  },
+  {
+    badge: 'REFERENCE',
+    title: 'Core API Reference',
+    slug: 'api-options',
+    desc: 'Full TypeScript reference for MPlayerOptions, IMPlayer properties/methods, and 38 events.',
+    links: [
+      { label: 'Options', slug: 'api-options' },
+      { label: 'Properties & Methods', slug: 'api-methods' },
+      { label: 'Events (38)', slug: 'api-events' },
+    ],
+  },
+];
+
+type RouteState = { view: 'landing' } | { view: 'docs'; slug: string };
+
+function parseHashRoute(hash: string): RouteState {
+  const cleaned = hash.replace(/^#/, '');
+  if (cleaned === '/docs' || cleaned === '/docs/') {
+    return { view: 'docs', slug: 'getting-started' };
+  }
+  const match = cleaned.match(/^\/docs\/([a-z0-9-]+)\/?$/i);
+  if (match && match[1]) {
+    return { view: 'docs', slug: match[1] };
+  }
+  return { view: 'landing' };
+}
+
 export function App() {
+  const [route, setRoute] = useState<RouteState>(() => parseHashRoute(window.location.hash));
+
+  useEffect(() => {
+    const onHashChange = () => setRoute(parseHashRoute(window.location.hash));
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  const navigateDoc = useCallback((slug: string) => {
+    window.location.hash = `#/docs/${slug}`;
+    setRoute({ view: 'docs', slug });
+  }, []);
+
+  const navigateLanding = useCallback((anchor?: string) => {
+    window.location.hash = anchor ? `#${anchor}` : '#/';
+    setRoute({ view: 'landing' });
+    requestAnimationFrame(() => {
+      if (anchor) {
+        document.getElementById(anchor)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    });
+  }, []);
+
+  if (route.view === 'docs') {
+    return (
+      <DocsShell
+        slug={route.slug}
+        onNavigateLanding={navigateLanding}
+        onNavigateDoc={navigateDoc}
+      />
+    );
+  }
+
+  return <LandingView onNavigateLanding={navigateLanding} onNavigateDoc={navigateDoc} />;
+}
+
+function LandingView({
+  onNavigateLanding,
+  onNavigateDoc,
+}: {
+  onNavigateLanding: (anchor?: string) => void;
+  onNavigateDoc: (slug: string) => void;
+}) {
   const playerRef = useRef<MPlayerHandle>(null);
   const vanillaVideoRef = useRef<HTMLVideoElement | null>(null);
 
-  const [skin, setSkin] = useState<'basic' | 'minimal' | 'studio-tape'>('basic');
+  const [themeId, setThemeId] = useState<string>('basic');
   const [accentIdx, setAccentIdx] = useState(0);
   const [containerWidthPct, setContainerWidthPct] = useState(100);
   const [chapters, setChapters] = useState<ChapterItem[]>([]);
@@ -99,6 +242,11 @@ export function App() {
   const [pkgManager, setPkgManager] = useState<PackageManager>('npm');
   const [copiedInstall, setCopiedInstall] = useState(false);
 
+  const activeTheme = useMemo(
+    () => THEME_PRESETS.find((t) => t.id === themeId)?.value ?? 'basic',
+    [themeId],
+  );
+
   const pushLog = useCallback((event: string, detail: string) => {
     const now = new Date();
     const stamp = now.toTimeString().slice(0, 8);
@@ -107,7 +255,7 @@ export function App() {
     setLogs((prev) => [{ id, time: stamp, event, detail }, ...prev.slice(0, 12)]);
   }, []);
 
-  const theme = useMemo(() => {
+  const tokens = useMemo(() => {
     const a = ACCENTS[accentIdx]!;
     return { accent: a.hex, 'accent-glow': a.glow };
   }, [accentIdx]);
@@ -116,8 +264,9 @@ export function App() {
     const el = vanillaVideoRef.current;
     if (!el) return;
     const instance = new VanillaMPlayer(el, {
-      skin: 'minimal',
+      theme: 'minimal',
       aspectRatio: '16 / 9',
+      preload: 'none',
       poster: './media/big-buck-bunny_poster.png',
       src: './media/VfE_html5.mp4',
       chapters: [
@@ -150,53 +299,19 @@ export function App() {
 
   return (
     <div className="cg-page">
-      {/* Floating Glass Pill Navbar */}
-      <div className="cg-nav-wrap">
-        <nav className="cg-nav" aria-label="Primary navigation">
-          <a href="#top" className="cg-brand">
-            <span className="cg-orb" aria-hidden="true">
-              ▶
-            </span>
-            <span className="cg-brand-txt">
-              <small>@dohoons/</small>mplayer
-            </span>
-          </a>
-
-          <div className="cg-nav-links">
-            <a href="#showcase">Showcase</a>
-            <a href="#features">Features</a>
-            <a href="#quickstart">Quick Start</a>
-            <a href="#audio">Audio &amp; Vanilla</a>
-            <a href="#api">API</a>
-          </div>
-
-          <div className="cg-nav-right">
-            <a
-              href="https://www.npmjs.com/package/@dohoons/mplayer"
-              target="_blank"
-              rel="noreferrer"
-              className="cg-nav-ghost"
-            >
-              npm
-            </a>
-            <a
-              href="https://github.com/dohoons/mplayer-next"
-              target="_blank"
-              rel="noreferrer"
-              className="cg-nav-primary"
-            >
-              GitHub ↗
-            </a>
-          </div>
-        </nav>
-      </div>
+      {/* Shared Global Top Nav */}
+      <TopNav
+        active="playground"
+        onNavigateLanding={onNavigateLanding}
+        onNavigateDoc={onNavigateDoc}
+      />
 
       <div id="top" className="cg-shell">
         {/* Compact Airy Centered Hero */}
         <header className="cg-hero">
           <div className="cg-hero-pill">
             <span className="cg-pulse" />
-            v1.0 · TypeScript · Zero Dependencies · 17 kB gzip
+            v1.1 · TypeScript · Zero Dependencies · @layer + Headless Primitives
           </div>
 
           <h1>
@@ -207,7 +322,8 @@ export function App() {
 
           <p className="cg-subtitle">
             Wraps native <code>&lt;video&gt;</code> and <code>&lt;audio&gt;</code> with zero
-            dependencies, swappable skins, and modern playback features — for Vanilla TS and React.
+            dependencies, shareable <code>defineTheme()</code> themes, and native compatibility with
+            Tailwind, Panda, StyleX, Emotion &amp; MUI.
           </p>
 
           {/* Floating Glass Install Bar */}
@@ -239,6 +355,29 @@ export function App() {
               <span className="cg-copy-badge">{copiedInstall ? 'Copied ✓' : 'Copy'}</span>
             </button>
           </div>
+
+          <div className="cg-hero-actions">
+            <a
+              href="#/docs/getting-started"
+              className="cg-cta-primary"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigateDoc('getting-started');
+              }}
+            >
+              Read the Docs →
+            </a>
+            <a
+              href="#/docs/api-options"
+              className="cg-cta-secondary"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigateDoc('api-options');
+              }}
+            >
+              API Reference
+            </a>
+          </div>
         </header>
 
         {/* ABOVE-THE-FOLD FLOATING GLASS MEDIA SHOWCASE */}
@@ -247,23 +386,23 @@ export function App() {
             {/* Top Floating Control Dock */}
             <div className="cg-dock-bar">
               <div className="cg-dock-group">
-                <span className="cg-dock-label">Skin</span>
+                <span className="cg-dock-label">Theme</span>
                 <div className="cg-skin-pills">
-                  {(['basic', 'minimal', 'studio-tape'] as const).map((name) => (
+                  {THEME_PRESETS.map((preset) => (
                     <button
-                      key={name}
+                      key={preset.id}
                       type="button"
-                      className={`cg-skin-pill ${skin === name ? 'is-active' : ''}`}
-                      onClick={() => setSkin(name)}
+                      className={`cg-skin-pill ${themeId === preset.id ? 'is-active' : ''}`}
+                      onClick={() => setThemeId(preset.id)}
                     >
-                      {name}
+                      {preset.label}
                     </button>
                   ))}
                 </div>
               </div>
 
               <div className="cg-dock-group">
-                <span className="cg-dock-label">Accent</span>
+                <span className="cg-dock-label">Tokens</span>
                 <div className="cg-orbs">
                   {ACCENTS.map((item, idx) => (
                     <button
@@ -300,16 +439,16 @@ export function App() {
                 <MPlayer
                   ref={playerRef}
                   type="video"
-                  skin={skin}
-                  theme={theme}
+                  theme={activeTheme}
+                  tokens={tokens}
                   aspectRatio="16 / 9"
                   playlist={PLAYLIST}
                   repeat={repeatMode}
                   shuffle={shuffle}
-                  onReady={() => pushLog('ready', `skin=${skin}`)}
+                  onReady={() => pushLog('ready', `theme=${themeId}`)}
                   onPlay={() => pushLog('play', 'Playback started')}
                   onPause={() => pushLog('pause', 'Playback paused')}
-                  onSkinChange={({ skin: next }) => pushLog('skinchange', next)}
+                  onThemeChange={({ theme: next }) => pushLog('themechange', next)}
                   onChaptersLoaded={({ chapters: list }) => setChapters(list)}
                   onChapterChange={({ chapter, index }) => {
                     setActiveChapterIdx(index);
@@ -394,7 +533,7 @@ export function App() {
               </div>
               <div className="cg-logs">
                 {logs.length === 0 ? (
-                  <p className="cg-empty">Play video, swap skins, or seek chapters…</p>
+                  <p className="cg-empty">Play video, swap themes, or seek chapters…</p>
                 ) : (
                   logs.map((entry) => (
                     <div key={entry.id} className="cg-log-row">
@@ -424,24 +563,37 @@ export function App() {
           <section id="features" className="cg-section">
             <div className="cg-sec-head">
               <span className="cg-kicker">CAPABILITIES</span>
-              <h2>Modern media architecture without the complexity</h2>
+              <h2>Built for every styling system — zero lock-in</h2>
             </div>
             <div className="cg-features">
-              {FEATURES.map((feat) => (
-                <article key={feat.title} className="cg-feat-card">
-                  <span className="cg-feat-badge">{feat.tag}</span>
-                  <h3>{feat.title}</h3>
-                  <p>{feat.description}</p>
-                </article>
-              ))}
+              {FEATURES.map((feat) => {
+                const targetSlug = FEATURE_DOC_LINKS[feat.tag] ?? 'getting-started';
+                return (
+                  <article key={feat.title} className="cg-feat-card">
+                    <span className="cg-feat-badge">{feat.tag}</span>
+                    <h3>{feat.title}</h3>
+                    <p>{feat.description}</p>
+                    <a
+                      href={`#/docs/${targetSlug}`}
+                      className="cg-feat-link"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onNavigateDoc(targetSlug);
+                      }}
+                    >
+                      Read guide →
+                    </a>
+                  </article>
+                );
+              })}
             </div>
           </section>
 
-          {/* Quick Start */}
+          {/* Quick Start & Multi-CSS Styling Guide */}
           <section id="quickstart" className="cg-section">
             <div className="cg-sec-head">
-              <span className="cg-kicker">QUICK START</span>
-              <h2>Drop in with Vanilla TS, React, HLS/DASH, or Custom Skins</h2>
+              <span className="cg-kicker">STYLING &amp; QUICK START</span>
+              <h2>Built-in themes, defineTheme(), Tailwind · StyleX · Emotion, or Primitives</h2>
             </div>
             <CodeTabs />
           </section>
@@ -449,9 +601,10 @@ export function App() {
           {/* Audio & Vanilla */}
           <section id="audio" className="cg-section">
             <div className="cg-sec-head">
-              <span className="cg-kicker">AUDIO &amp; VANILLA TS</span>
-              <h2>Consistent skins for audio decks and framework-free embeds</h2>
+              <span className="cg-kicker">AUDIO &amp; VANILLA</span>
+              <h2>Same API for Audio Decks &amp; Pure Vanilla TypeScript</h2>
             </div>
+
             <div className="cg-two-col">
               <div className="cg-glass-card">
                 <div className="cg-card-head">
@@ -461,10 +614,11 @@ export function App() {
                 <div className="cg-audio-stack">
                   <MPlayer
                     type="audio"
-                    skin="basic"
-                    theme={theme}
+                    theme="basic"
+                    preload="none"
+                    tokens={tokens}
                     src="./media/VfE_html5.mp4"
-                    mediaSession={{ title: 'Broadcast Audio — Basic Skin', artist: 'MPlayer' }}
+                    mediaSession={{ title: 'Broadcast Audio — Basic Theme', artist: 'MPlayer' }}
                     chapters={[
                       { start: 0, title: 'Intro' },
                       { start: 20, title: 'Main Theme' },
@@ -473,10 +627,11 @@ export function App() {
                   />
                   <MPlayer
                     type="audio"
-                    skin="minimal"
-                    theme={theme}
+                    theme="minimal"
+                    preload="none"
+                    tokens={tokens}
                     src="./media/VfE_html5.mp4"
-                    mediaSession={{ title: 'Floating Pill — Minimal Skin', artist: 'MPlayer' }}
+                    mediaSession={{ title: 'Floating Pill — Minimal Theme', artist: 'MPlayer' }}
                   />
                 </div>
               </div>
@@ -491,13 +646,58 @@ export function App() {
             </div>
           </section>
 
-          {/* API Reference */}
-          <section id="api" className="cg-section">
-            <div className="cg-sec-head">
-              <span className="cg-kicker">API REFERENCE</span>
-              <h2>Options, Methods, Events, CSS Tokens &amp; Keyboard Shortcuts</h2>
+          {/* Documentation & API Directory */}
+          <section id="docs" className="cg-section">
+            <div className="cg-sec-head cg-sec-head-row">
+              <div>
+                <span className="cg-kicker">DOCUMENTATION &amp; API</span>
+                <h2>Deep guides, CSS recipes, React primitives &amp; full API specs</h2>
+              </div>
+              <a
+                href="#/docs/getting-started"
+                className="cg-cta-secondary"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigateDoc('getting-started');
+                }}
+              >
+                Open Full Docs →
+              </a>
             </div>
-            <ApiReference />
+
+            <div className="cg-doc-dir-grid">
+              {DOC_DIRECTORY_CARDS.map((card) => (
+                <div key={card.title} className="cg-doc-dir-card">
+                  <span className="cg-feat-badge">{card.badge}</span>
+                  <h3>
+                    <a
+                      href={`#/docs/${card.slug}`}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onNavigateDoc(card.slug);
+                      }}
+                    >
+                      {card.title}
+                    </a>
+                  </h3>
+                  <p>{card.desc}</p>
+                  <div className="cg-doc-dir-links">
+                    {card.links.map((item) => (
+                      <a
+                        key={item.slug + item.label}
+                        href={`#/docs/${item.slug}`}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          onNavigateDoc(item.slug);
+                        }}
+                      >
+                        {item.label} →
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
           </section>
         </main>
 

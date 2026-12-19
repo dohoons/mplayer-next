@@ -12,7 +12,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@dohoons/mplayer/styles.css': path.resolve(__dirname, '../../packages/core/src/skins/all.css'),
+      '@dohoons/mplayer/styles.css': path.resolve(__dirname, '../../packages/core/src/themes/all.css'),
       '@dohoons/mplayer': path.resolve(__dirname, '../../packages/core/src/index.ts'),
       '@dohoons/mplayer-react': path.resolve(__dirname, '../../packages/react/src/index.ts'),
     },

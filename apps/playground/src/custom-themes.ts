@@ -1,15 +1,39 @@
-import { ICONS, registerSkin, type SkinDefinition } from '@dohoons/mplayer';
+import { ICONS, defineTheme } from '@dohoons/mplayer';
 
 /**
- * Example 3rd-party custom skin demonstrating `registerSkin()` extensibility.
- * Uses only standard `data-mp-*` slots so every feature works automatically.
+ * Example 1: Zero-HTML theme using `defineTheme({ extends, tokens, slotProps })`.
+ * Anyone can publish a Tailwind, Panda, StyleX, or token-based theme package like this
+ * and consumers just pass `<MPlayer theme={oceanGlassTheme} />`.
  */
-export const studioTapeSkin: SkinDefinition = {
+export const oceanGlassTheme = defineTheme({
+  name: 'ocean-glass',
+  extends: 'minimal',
+  tokens: {
+    accent: '#06b6d4',
+    'accent-glow': 'rgba(6, 182, 212, 0.45)',
+    radius: '18px',
+  },
+  slotProps: {
+    controls: {
+      style: {
+        background: 'rgba(10, 24, 46, 0.84)',
+        borderColor: 'rgba(56, 189, 248, 0.35)',
+        boxShadow: '0 12px 32px rgba(6, 182, 212, 0.2)',
+      },
+    },
+  },
+});
+
+/**
+ * Example 2: Full custom-layout theme using `defineTheme({ name, render })`.
+ * Standard `data-mp-*` slots automatically wire playback, ARIA, sliders, chapters, and subtitles.
+ */
+export const studioTapeTheme = defineTheme({
   name: 'studio-tape',
-  className: 'mp-skin-studio-tape',
+  className: 'mp-theme-studio-tape',
   render({ mediaType }) {
     const root = document.createElement('div');
-    root.className = `mp-root mp-skin-studio-tape mp-is-${mediaType}`;
+    root.className = `mp-root mp-theme-studio-tape mp-is-${mediaType}`;
     root.setAttribute('tabindex', '0');
     root.setAttribute('role', 'region');
     root.setAttribute('aria-label', 'Studio Tape Player');
@@ -22,9 +46,9 @@ export const studioTapeSkin: SkinDefinition = {
       <div class="mp-subtitles" data-mp-subtitles aria-live="polite"></div>
       <div class="mp-controls mp-tape-bar" data-mp-controls>
         <div class="mp-tape-top">
-          <span class="mp-tape-badge">CUSTOM SKIN · TAPE</span>
+          <span class="mp-tape-badge">CUSTOM THEME · STUDIO TAPE</span>
           <span class="mp-chapter-pill" data-mp-chapter-label></span>
-          <div class="mp-time">
+          <div class="mp-time" data-mp-time>
             <span class="mp-time-current" data-mp-time-current>00:00</span>
             <span class="mp-time-sep">/</span>
             <span class="mp-time-duration" data-mp-time-duration>00:00</span>
@@ -70,6 +94,4 @@ export const studioTapeSkin: SkinDefinition = {
 
     return root;
   },
-};
-
-registerSkin(studioTapeSkin);
+});

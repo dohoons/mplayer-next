@@ -20,24 +20,30 @@ export interface ApiRow {
 
 export const HERO_STATS = [
   { value: '0', label: 'Runtime Deps' },
-  { value: '17 kB', label: 'Core Gzip' },
-  { value: 'ESM · CJS · UMD', label: 'Module Targets' },
-  { value: 'React 18/19', label: 'Official Wrapper' },
-  { value: 'ARIA + @container', label: 'Accessible & Responsive' },
+  { value: '18 kB', label: 'Core Gzip' },
+  { value: '@layer + data-*', label: 'Any CSS System' },
+  { value: 'React 18/19', label: 'Component & Primitives' },
+  { value: 'defineTheme()', label: 'Shareable Themes' },
 ];
 
 export const FEATURES: FeatureItem[] = [
   {
-    tag: 'CORE',
-    title: 'Zero-Dependency & Clean Teardown',
+    tag: 'THEMES',
+    title: 'First-Class Themes with defineTheme()',
     description:
-      'Wraps native <video> and <audio> with a unified API. Every listener is managed via AbortController and ResizeObserver so destroy() restores the original DOM with zero leaks.',
+      'Pass built-in themes ("basic", "minimal", "none"), author your own in 5 lines with defineTheme(), or drop in any 3rd-party theme package directly via theme={communityTheme}.',
   },
   {
-    tag: 'SKINS',
-    title: 'Hot-Swappable Skins & Design Tokens',
+    tag: 'ANY CSS',
+    title: 'Works with Tailwind, Panda, StyleX, Emotion & MUI',
     description:
-      'Static ESM/CSS architecture with zero runtime <script> injection. Customize --mp-* tokens or hot-swap built-in and custom skins via registerSkin() without reloading the stream.',
+      'Built-in styles live inside @layer mplayer with inbound isolation, standard data-* states (data-playing, data-muted, data-size), and slotProps/classNames for zero-friction overrides.',
+  },
+  {
+    tag: 'PRIMITIVES',
+    title: 'Headless React Primitives (<MPlayer.Root>)',
+    description:
+      'Compose custom player layouts and icons with <MPlayer.Controls>, <MPlayer.PlayButton>, and <MPlayer.SeekSlider> — compatible with MUI styled(), Emotion, StyleX, and Tailwind.',
   },
   {
     tag: 'WEBVTT',
@@ -52,16 +58,10 @@ export const FEATURES: FeatureItem[] = [
       'Auto-detects Safari native HLS and accepts lazily injected hls.js or dashjs via SourceAdapter — unlocking ABR quality switching while keeping the core tiny.',
   },
   {
-    tag: 'WEB APIS',
-    title: 'PiP, Media Session & Container Queries',
+    tag: 'CORE',
+    title: 'Zero-Dependency & Clean Teardown',
     description:
-      'Native Picture-in-Picture, OS media controls & lock-screen metadata via Media Session API, Fullscreen with iOS/CSS fallbacks, and polling-free @container responsive controls.',
-  },
-  {
-    tag: 'REACT',
-    title: 'First-Class React Wrapper',
-    description:
-      'Declarative <MPlayer /> component and useMPlayer hook from @dohoons/mplayer-react — engineered to handle React 18/19 StrictMode double-mounts safely.',
+      'Wraps native <video> and <audio> with a unified API. Every listener is managed via AbortController and ResizeObserver so destroy() restores the original DOM cleanly.',
   },
 ];
 
@@ -71,45 +71,91 @@ export const CODE_EXAMPLES: CodeExample[] = [
     label: 'Vanilla TS',
     filename: 'main.ts',
     code: `import { MPlayer } from '@dohoons/mplayer';
-import '@dohoons/mplayer/styles.css';
+import '@dohoons/mplayer/styles.css'; // @layer mplayer (isolated & easily overridden)
 
 const player = new MPlayer('#hero-video', {
-  skin: 'basic', // 'basic' | 'minimal' | custom SkinDefinition
+  theme: 'basic', // 'basic' | 'minimal' | 'none' | ThemeDefinition
+  tokens: { accent: '#2563eb', radius: '16px' },
   aspectRatio: '16 / 9',
-  volume: 0.8,
   subtitles: [
     { src: './media/subtitles-en.vtt', srclang: 'en', label: 'English', default: true },
   ],
   chapters: './media/chapters.vtt',
-  thumbnails: './media/thumbnails.vtt',
 });
 
-player.on('chapterchange', ({ chapter }) => {
-  console.log('Now playing:', chapter?.title);
-});`,
+player.on('chapterchange', ({ chapter }) => console.log(chapter?.title));`,
   },
   {
-    id: 'react',
-    label: 'React',
-    filename: 'VideoCard.tsx',
-    code: `import { useRef } from 'react';
-import { MPlayer, type MPlayerHandle } from '@dohoons/mplayer-react';
-import '@dohoons/mplayer/styles.css';
+    id: 'define-theme',
+    label: 'defineTheme()',
+    filename: 'my-theme.ts',
+    code: `import { defineTheme } from '@dohoons/mplayer';
+import { MPlayer } from '@dohoons/mplayer-react';
 
-export function VideoCard() {
-  const ref = useRef<MPlayerHandle>(null);
+// Define a shareable theme (no HTML required!) or import one from npm
+export const oceanTheme = defineTheme({
+  name: 'ocean-glass',
+  extends: 'minimal', // or 'none' for a pure Tailwind / StyleX / Emotion theme
+  tokens: { accent: '#06b6d4', radius: '18px' },
+  classNames: {
+    controls: 'backdrop-blur-md bg-slate-950/80',
+  },
+});
 
+// Pass your own or a 3rd-party theme directly into \`theme\`
+<MPlayer theme={oceanTheme} src="./media/VfE_html5.mp4" />`,
+  },
+  {
+    id: 'css-systems',
+    label: 'Tailwind · StyleX · Emotion',
+    filename: 'styling.tsx',
+    code: `import { MPlayer } from '@dohoons/mplayer-react';
+
+// 1) Tailwind / Panda CSS / CSS Modules — use classNames + data-[state] selectors
+<MPlayer
+  theme="basic"
+  classNames={{
+    root: 'rounded-2xl shadow-xl',
+    controls: 'bg-slate-950/85 data-[playing]:opacity-0',
+    playButton: 'hover:bg-sky-500/20 rounded-full',
+  }}
+  src="/video.mp4"
+/>
+
+// 2) StyleX — pass stylex.props() directly via slotProps (className + style)
+<MPlayer
+  theme="none"
+  slotProps={{
+    root: stylex.props(styles.root),
+    controls: stylex.props(styles.controls),
+    playButton: stylex.props(styles.playBtn),
+  }}
+  src="/video.mp4"
+/>`,
+  },
+  {
+    id: 'primitives',
+    label: 'React Primitives (MUI / Radix)',
+    filename: 'CustomPlayer.tsx',
+    code: `import { MPlayer } from '@dohoons/mplayer-react';
+// Works seamlessly with MUI styled(), Emotion, StyleX, Panda, or Tailwind
+
+export function CustomPlayer() {
   return (
-    <MPlayer
-      ref={ref}
-      type="video"
-      skin="minimal"
-      src="./media/VfE_html5.mp4"
-      poster="./media/poster.png"
-      aspectRatio="16 / 9"
-      theme={{ accent: '#ef4444' }}
-      onChapterChange={({ chapter }) => console.log(chapter?.title)}
-    />
+    <MPlayer.Root src="/video.mp4" className="group relative rounded-2xl overflow-hidden bg-black">
+      <MPlayer.Video className="w-full aspect-video" />
+      <MPlayer.Subtitles />
+      <MPlayer.Controls className="absolute inset-x-3 bottom-3 flex items-center gap-3 rounded-xl bg-black/75 px-3 py-2 text-white">
+        <MPlayer.PlayButton className="px-2.5 py-1 rounded-lg bg-white/15">
+          {({ playing }) => (playing ? 'Pause' : 'Play')}
+        </MPlayer.PlayButton>
+        <MPlayer.SeekSlider className="flex-1" />
+        <MPlayer.Time className="font-mono text-xs" />
+        <MPlayer.FullscreenButton className="px-2 py-1 rounded-lg bg-white/10">
+          FS
+        </MPlayer.FullscreenButton>
+      </MPlayer.Controls>
+    </MPlayer.Root>
   );
 }`,
   },
@@ -121,58 +167,25 @@ export function VideoCard() {
 import '@dohoons/mplayer/styles.css';
 
 const player = new MPlayer('#live-video', {
-  skin: 'basic',
+  theme: 'basic',
   src: 'https://example.com/live/master.m3u8',
   adapters: [
-    createHlsAdapter({
-      Hls: () => import('hls.js').then((m) => m.default),
-    }),
-    createDashAdapter({
-      dashjs: () => import('dashjs'),
-    }),
+    createHlsAdapter({ Hls: () => import('hls.js').then((m) => m.default) }),
+    createDashAdapter({ dashjs: () => import('dashjs') }),
   ],
 });
 
-player.on('qualitieschange', ({ qualities }) => {
-  console.log('Available qualities:', qualities);
-});`,
-  },
-  {
-    id: 'skin',
-    label: 'Custom Skin',
-    filename: 'my-skin.ts',
-    code: `import { MPlayer, ICONS, registerSkin } from '@dohoons/mplayer';
-
-// Drop standard data-mp-* slots into any markup to wire controls, ARIA & subtitles automatically
-registerSkin({
-  name: 'compact-bar',
-  render({ mediaType }) {
-    const root = document.createElement('div');
-    root.className = \`mp-root mp-is-\${mediaType}\`;
-    root.setAttribute('tabindex', '0');
-    root.innerHTML = \`
-      <div class="mp-media" data-mp-media></div>
-      <div class="mp-controls" data-mp-controls>
-        <button data-mp-play>\${ICONS.play}</button>
-        <div class="mp-slider" data-mp-progress>
-          <div class="mp-slider-rail"><div class="mp-slider-fill" data-mp-slider-fill></div></div>
-        </div>
-        <span data-mp-time-current>00:00</span>
-      </div>\`;
-    return root;
-  },
-});
-
-new MPlayer('#video', { skin: 'compact-bar' });`,
+player.on('qualitieschange', ({ qualities }) => console.log(qualities));`,
   },
 ];
 
 export const API_OPTIONS: ApiRow[] = [
-  { name: 'skin', type: 'string | SkinDefinition', defaultOrSignature: "'basic'", description: 'Built-in skin (basic, minimal) or custom skin definition' },
-  { name: 'theme', type: 'Record<string, string>', defaultOrSignature: 'undefined', description: 'CSS custom property (--mp-*) override map (e.g. { accent: "#06b6d4" })' },
+  { name: 'theme', type: "BuiltInThemeName | ThemeDefinition", defaultOrSignature: "'basic'", description: "Built-in theme ('basic', 'minimal', 'none') or any ThemeDefinition from defineTheme()" },
+  { name: 'tokens', type: 'Record<string, string>', defaultOrSignature: 'undefined', description: 'CSS custom property (--mp-*) design token overrides' },
+  { name: 'classNames', type: 'Partial<Record<MPlayerSlot, string>>', defaultOrSignature: 'undefined', description: 'Per-slot className overrides (Tailwind, Panda CSS, CSS Modules, Emotion)' },
+  { name: 'slotProps', type: 'Partial<Record<MPlayerSlot, SlotStyleProps>>', defaultOrSignature: 'undefined', description: 'Per-slot { className, style } overrides (StyleX, inline styles, MUI)' },
   { name: 'src', type: 'string | SourceItem[]', defaultOrSignature: 'undefined', description: 'Single media URL or multi-format/MIME source array' },
   { name: 'aspectRatio', type: 'string', defaultOrSignature: 'undefined', description: 'CSS aspect ratio for video containers (e.g. "16 / 9")' },
-  { name: 'flexible', type: 'boolean', defaultOrSignature: 'false', description: 'Fill parent container using absolute 100% sizing' },
   { name: 'subtitles', type: 'SubtitleTrack[]', defaultOrSignature: '[]', description: 'WebVTT subtitle tracks with multi-language switching & default flag' },
   { name: 'chapters', type: 'ChapterItem[] | string', defaultOrSignature: 'undefined', description: 'Chapter item array or WebVTT URL / inline text' },
   { name: 'thumbnails', type: 'string | ThumbnailResolver', defaultOrSignature: 'undefined', description: 'WebVTT sprite (xywh) URL or custom thumbnail resolver callback' },
@@ -180,19 +193,19 @@ export const API_OPTIONS: ApiRow[] = [
   { name: 'adapters', type: 'SourceAdapter[]', defaultOrSignature: '[]', description: 'Pluggable streaming adapter chain (HLS, DASH, custom)' },
   { name: 'contextMenu', type: 'boolean | ContextMenuItem[]', defaultOrSignature: 'true', description: 'Enable default right-click menu or supply custom nested menu items' },
   { name: 'keyboard', type: 'boolean | KeyboardConfig', defaultOrSignature: 'true', description: 'Focus-scoped keyboard shortcuts and seek/volume step config' },
-  { name: 'mediaSession', type: 'boolean | MediaMetadataConfig', defaultOrSignature: 'true', description: 'OS media keys and lock-screen metadata via Media Session API' },
 ];
 
 export const API_METHODS: ApiRow[] = [
+  { name: 'defineTheme(def)', type: 'Helper', defaultOrSignature: 'ThemeDefinition', description: 'Declare a reusable, shareable theme (token/slot-based or custom layout)' },
   { name: 'play() / pause() / togglePlay()', type: 'Method', defaultOrSignature: 'Promise<void> | this', description: 'Start, pause, or toggle media playback' },
   { name: 'seek(sec) / seekBy(delta)', type: 'Method', defaultOrSignature: 'this', description: 'Jump to an absolute timestamp or relative offset in seconds' },
-  { name: 'setSkin(skin) / setTheme(tokens)', type: 'Method', defaultOrSignature: 'this', description: 'Hot-swap skins without reloading media / update CSS tokens live' },
+  { name: 'setTheme(theme) / setTokens(tokens)', type: 'Method', defaultOrSignature: 'this', description: 'Hot-swap themes without reloading media / update CSS tokens live' },
+  { name: 'setClassNames(map) / setSlotProps(map)', type: 'Method', defaultOrSignature: 'this', description: 'Update per-slot classNames or { className, style } dynamically' },
   { name: 'setSource(src, meta?)', type: 'Method', defaultOrSignature: 'Promise<void>', description: 'Load a new source via adapter matching and refresh Media Session metadata' },
   { name: 'setSubtitle(idx) / toggleSubtitles()', type: 'Method', defaultOrSignature: 'this', description: 'Activate subtitle track by index (-1 disables) or toggle active state' },
   { name: 'seekToChapter(idx)', type: 'Method', defaultOrSignature: 'this', description: 'Seek directly to the start of a chapter' },
   { name: 'playTrack(idx) / nextTrack() / prevTrack()', type: 'Method', defaultOrSignature: 'Promise<void>', description: 'Navigate playlist tracks programmatically' },
   { name: 'getQualities() / setQuality(id)', type: 'Method', defaultOrSignature: 'QualityLevel[] | this', description: 'Inspect and switch HLS/DASH ABR quality levels' },
-  { name: 'toggleFullscreen() / togglePiP()', type: 'Method', defaultOrSignature: 'Promise<void>', description: 'Toggle Fullscreen or Picture-in-Picture mode' },
   { name: 'on(evt, fn) / once(evt, fn) / off(evt, fn?)', type: 'Method', defaultOrSignature: '() => void', description: 'Type-safe event subscription returning an unsubscribe function' },
   { name: 'destroy()', type: 'Method', defaultOrSignature: 'void', description: 'Clean up listeners, observers, and adapters, restoring the original DOM element' },
 ];
@@ -200,8 +213,8 @@ export const API_METHODS: ApiRow[] = [
 export const API_EVENTS: ApiRow[] = [
   { name: 'ready / destroy', type: 'Lifecycle', defaultOrSignature: '{ player }', description: 'Fired after initialization / right before teardown' },
   { name: 'play / pause / timeupdate / ended', type: 'Native Media', defaultOrSignature: 'Event', description: 'All 22 standard HTMLMediaElement events forwarded with full types' },
-  { name: 'skinchange', type: 'UI', defaultOrSignature: '{ skin }', description: 'Fired when the active skin changes' },
-  { name: 'resize', type: 'UI', defaultOrSignature: '{ width, height, tier }', description: 'ResizeObserver update with computed sm / md / lg size tier' },
+  { name: 'themechange', type: 'UI', defaultOrSignature: '{ theme }', description: 'Fired when the active theme changes' },
+  { name: 'resize', type: 'UI', defaultOrSignature: '{ width, height, tier }', description: 'ResizeObserver update with computed sm / md / lg data-size tier' },
   { name: 'chapterchange / chaptersloaded', type: 'Chapters', defaultOrSignature: '{ chapter, index }', description: 'Active chapter transition / chapter list parsed' },
   { name: 'trackchange / playlistchange', type: 'Playlist', defaultOrSignature: '{ item, index }', description: 'Current playlist track changed / queue mutated' },
   { name: 'subtitlechange', type: 'Subtitles', defaultOrSignature: '{ track, index }', description: 'Active subtitle track changed or disabled' },
@@ -228,4 +241,6 @@ export const CSS_TOKENS: ApiRow[] = [
   { name: '--mp-text / --mp-text-muted', type: 'Color', defaultOrSignature: '#f4f5f7', description: 'Control icon foreground and muted timecode text colors' },
   { name: '--mp-radius', type: 'Length', defaultOrSignature: '12px', description: 'Outer player border radius' },
   { name: '--mp-control-height', type: 'Length', defaultOrSignature: '46px', description: 'Control bar height (automatically offsets the subtitle overlay)' },
+  { name: 'data-playing / data-paused / data-muted', type: 'State Attr', defaultOrSignature: 'boolean attr', description: 'Standard state attributes for Tailwind data-[playing]:* & CSS [data-playing]' },
+  { name: 'data-fullscreen / data-pip / data-size', type: 'State Attr', defaultOrSignature: 'attr / sm|md|lg', description: 'Synced viewport, PiP, and ResizeObserver breakpoint state attributes' },
 ];
