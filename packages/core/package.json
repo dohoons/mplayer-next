@@ -1,6 +1,6 @@
 {
   "name": "@dohoons/mplayer",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Modern, zero-dependency, skinnable HTML5 Video & Audio Player with TypeScript, ARIA, WebVTT, Chapters, Playlist, and Streaming Adapters.",
   "type": "module",
   "main": "./dist/index.cjs",

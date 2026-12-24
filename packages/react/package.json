@@ -1,6 +1,6 @@
 {
   "name": "@dohoons/mplayer-react",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "React component and hook wrapper for @dohoons/mplayer.",
   "type": "module",
   "main": "./dist/index.cjs",
@@ -46,7 +46,7 @@
     "access": "public"
   },
   "peerDependencies": {
-    "@dohoons/mplayer": "^1.0.0",
+    "@dohoons/mplayer": "^1.1.0",
     "react": ">=18.0.0",
     "react-dom": ">=18.0.0"
   },
